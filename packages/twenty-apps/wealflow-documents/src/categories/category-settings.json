@@ -1,0 +1,49 @@
+{
+  "source": "Owner, 20 Nov (demo UI): the categories a client's files sit under, in the order the Files tab shows them, and the words a document's title starts with. One engine reads this file; a new category or a new family is an entry here, nothing else. categories: key (stable, never shown), id (the record's fixed id, made by upsert), name (shown), sorterCategories (the sorter's label categories in classify/labels.ts filed here). families: every documentFamily value; title is the start of the document's title, its year follows; category is a key above or null for Uncategorised. A document's family decides; only a document with no known family, which the sorter was sure is a kind we don't read (familyReason NOT_SUPPORTED), falls back to its sorter label. sorterLabels: the title words for a document the sorter labelled but nobody read. Owner ruling: T2 returns sit under Corporate.",
+  "categories": [
+    { "key": "TAX", "id": "b678d001-7f3a-4c2d-8e1f-678000000301", "name": "Tax", "sorterCategories": ["personal_tax"] },
+    { "key": "BANKING", "id": "b678d002-7f3a-4c2d-8e1f-678000000302", "name": "Banking", "sorterCategories": ["bank"] },
+    { "key": "INVESTMENTS", "id": "b678d003-7f3a-4c2d-8e1f-678000000303", "name": "Investments", "sorterCategories": ["investment"] },
+    { "key": "INSURANCE", "id": "b678d004-7f3a-4c2d-8e1f-678000000304", "name": "Insurance", "sorterCategories": ["insurance"] },
+    { "key": "MORTGAGE", "id": "b678dcab-efab-4cde-afed-cabcdef00305", "name": "Mortgage", "sorterCategories": ["mortgage"] },
+    { "key": "ESTATE_TRUST", "id": "b678dcab-efab-4cde-afed-cabcdef00306", "name": "Estate & trust", "sorterCategories": ["estate_trust"] },
+    { "key": "CORPORATE", "id": "b678dcab-efab-4cde-afed-cabcdef00307", "name": "Corporate", "sorterCategories": ["corporate"] },
+    { "key": "NET_WORTH", "id": "b678dcab-efab-4cde-afed-cabcdef00308", "name": "Net worth", "sorterCategories": ["net_worth"] }
+  ],
+  "families": [
+    { "family": "T1", "title": "T1", "category": "TAX" },
+    { "family": "TAX_FORM", "title": "Tax slip", "category": "TAX" },
+    { "family": "NOA", "title": "Notice of assessment", "category": "TAX" },
+    { "family": "CRA_ACCOUNT_STATEMENT", "title": "CRA account statement", "category": "TAX" },
+    { "family": "T2", "title": "T2", "category": "CORPORATE" },
+    { "family": "CORPORATE_FINANCIALS", "title": "Financial statements", "category": "CORPORATE" },
+    { "family": "UNKNOWN", "title": null, "category": null }
+  ],
+  "sorterLabels": {
+    "personal_tax.t1_return": "T1",
+    "personal_tax.notice_of_assessment": "Notice of assessment",
+    "personal_tax.t4_slip": "T4 slip",
+    "personal_tax.other_tax_slip": "Tax slip",
+    "bank.chequing_statement": "Chequing statement",
+    "bank.savings_statement": "Savings statement",
+    "investment.statement": "Investment statement",
+    "investment.account_opening_form": "Account opening form",
+    "insurance.policy_life": "Life insurance policy",
+    "insurance.policy_critical_illness": "Critical illness policy",
+    "insurance.policy_disability": "Disability policy",
+    "insurance.application": "Insurance application",
+    "insurance.illustration": "Insurance illustration",
+    "insurance.in_force_summary": "Policy summary",
+    "corporate.record": "Corporate record",
+    "corporate.financial_statement": "Financial statements",
+    "corporate.org_chart": "Org chart",
+    "corporate.t2_return": "T2",
+    "corporate.t2_schedule_50": "T2 Schedule 50",
+    "estate_trust.will": "Will",
+    "estate_trust.power_of_attorney": "Power of attorney",
+    "estate_trust.trust_deed": "Trust deed",
+    "net_worth.statement": "Net worth statement",
+    "mortgage.statement": "Mortgage statement",
+    "mortgage.renewal_notice": "Mortgage renewal notice"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "schema_id": "wealflow.cra_tax_account_statement.v0.1",
+  "status": "draft_v0.1",
+  "scope": "Draft field recognition specification; not a completeness guarantee or certified extraction answer key",
+  "identity_signals": [
+    "Statement of account",
+    "Income tax account transactions",
+    "Amount debited",
+    "Amount credited",
+    "$ Balance"
+  ],
+  "segmentation": [
+    "Recognize scanned CRA tax ledger distinctly from BANK statements even though both have transactions.",
+    "10 image-only pages; OCR and table geometry required. Split cover/as-of and 9 pages of ledger rows; verify chronology across page breaks.",
+    "Some rows are event markers with no amount. Do not make them zero-amount payments."
+  ],
+  "fields": [
+    {
+      "id": "cra_account.account_type",
+      "label": "Account type",
+      "type": "enum",
+      "semantic": "individual.tax.account_type",
+      "scope": "Statement header",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "cra_account.as_of",
+      "label": "As-of date",
+      "type": "date",
+      "scope": "Statement header",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "cra_account.transaction",
+      "label": "Account ledger row",
+      "type": "table_row",
+      "scope": "Transactions",
+      "locate": "Columns: Date | Details | Amount debited | Amount credited | Balance. Preserve per-row status and page link; rows may span multiple text lines",
+      "validation": "Balance progression per chronological row and debit/credit direction",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.transaction.date",
+      "label": "Transaction posting date",
+      "type": "date",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.transaction.description",
+      "label": "Transaction details",
+      "type": "text",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.transaction.debit",
+      "label": "Debit amount",
+      "type": "money",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.transaction.credit",
+      "label": "Credit amount",
+      "type": "money",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.transaction.balance",
+      "label": "Running account balance",
+      "type": "money",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "cra_account.balance_latest",
+      "label": "Latest stated balance",
+      "type": "money",
+      "semantic": "individual.tax.account_ledger_balance",
+      "scope": "Latest statement row",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "cra_account.event.assessment",
+      "label": "Assessment event",
+      "type": "event",
+      "scope": "Transaction row",
+      "condition": "if_present",
+      "repeatable": true
+    }
+  ],
+  "extraction_rules": [
+    "First classify document and per-page subdocument/section; do not assume fixed page numbers or page count.",
+    "Prefer native PDF text and word bounding boxes; for pages lacking extractable text, route to OCR plus layout reconstruction. Use page images/form widgets for checkbox state.",
+    "A field match requires document family, section or form ID, code or anchored label, correct row and column, and evidence coordinates; code-alone is insufficient.",
+    "Keep values by document, issuer/entity, tax year or as-of date, currency, and source. Prior-year comparative records are comparative facts, not independent filings.",
+    "Preserve blank, explicit_zero, absent, not_applicable, unreadable, ambiguous, and pending_review as distinct statuses. Do not equate empty with zero.",
+    "Treat negative numbers in parentheses as negatives unless the document defines the notation differently. Do not infer currency without evidence/default justified by issuer.",
+    "Never allow validation to overwrite observed numbers. Failed calculations become discrepancies for review.",
+    "Return source page, bounding box or evidence span, exact field label, raw text, normalized value, unit, provenance and confidence status for each fact.",
+    "Separate extracted facts from advisor semantic mapping; no unverified fact may become an approved profile value.",
+    "Mask SIN and sensitive IDs in logs/prompts/search. Restrict source documents and results by client permissions; keep client identifiers out of test fixtures.",
+    "A payment may appear as a negative number in CREDIT column; preserve raw sign and column role separately; do not convert based solely on a sign heuristic.",
+    "Transaction description may refer to different year than the posting date; keep both if available.",
+    "Account ledger current balance is as of statement date, not necessarily the balance shown on an earlier NOA."
+  ],
+  "validations": [
+    "For each transaction with previous balance: check next balance = previous balance + debit + credited_raw_sign (if credits printed signed), or normalize consistently with explicit sign rule",
+    "Skip non-financial event markers from arithmetic rather than imputing zero",
+    "Do not infer payment applied to a particular tax year without explicit evidence"
+  ],
+  "search_questions": [
+    "What is the current CRA tax account balance as of the statement?",
+    "List payments in July 2025",
+    "How much arrears interest was charged over the period?"
+  ],
+  "fallback": "Discover additional populated rows dynamically; retain unknown code/label/value/type/section/source and send mappings for review; do not fabricate field meaning."
+}

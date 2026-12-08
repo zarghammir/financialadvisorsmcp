@@ -1,0 +1,115 @@
+/* Check answers: the page sits beside the answers on a wide screen; on a narrow one it opens
+   from Show page. Measured on the review's own width, not the screen's. */
+[data-review-layout] {
+  container: review / inline-size;
+}
+[data-review-hide-page] {
+  display: none !important;
+}
+/* the request 11-22: beside the page, Show page would only move the screen, so it shows on a narrow one */
+[data-review-show-page] {
+  display: none !important;
+}
+
+/* The answers table: line, printed name, amount, then Approve and Fix. Measured on the
+   answers column, which is about half the review on a wide screen. */
+[data-review-answers] {
+  container: answers / inline-size;
+}
+[data-answers-row] {
+  display: grid;
+  /* grid-template-columns: 3.5rem minmax(0, 1fr) 6.5rem 6.25rem 2.25rem;
+  grid-template-areas: 'line name amount status edit'; */
+  /* grid-template-columns: 3.5rem minmax(0, 1fr) minmax(6.5rem, max-content);
+  grid-template-areas: 'line name amount'; */
+  grid-template-columns: 3.5rem minmax(0, 1fr) minmax(6.5rem, max-content) max-content;
+  grid-template-areas: 'line name amount actions';
+  align-items: center;
+  column-gap: 8px;
+}
+[data-answers-row] > [data-cell='line'] { grid-area: line; }
+[data-answers-row] > [data-cell='name'] { grid-area: name; }
+[data-answers-row] > [data-cell='amount'] { grid-area: amount; }
+[data-answers-row] > [data-cell='status'] { grid-area: status; }
+[data-answers-row] > [data-cell='edit'] { grid-area: edit; justify-self: end; }
+/* [data-answers-row] > [data-answers-editing] { grid-column: 3 / -1; } */
+[data-answers-row] > [data-cell='actions'],
+[data-answers-row] > [data-answers-editing] > [data-cell='actions'] { grid-area: actions; justify-self: end; }
+[data-answers-row] > [data-answers-editing] > [data-cell='amount'] { grid-area: amount; }
+/* Save and Cancel, then It isn't on the page under them: on one line they squeeze the name to nothing */
+[data-answers-row] > [data-answers-editing] > [data-cell='actions'] { max-width: 10rem; }
+/* ticket 1228: the ways to settle a row take a line of their own, the row's full width, so a label is never cut */
+[data-answers-row] > [data-answers-editing] > [data-cell='resolve'] { grid-column: 1 / -1; }
+/* ticket 1228: the floating Find pill (44px, 24px off the bottom) sits over the bottom right; the answers end
+   with room for it, so the last row's buttons scroll clear of it */
+/* [data-review-answers] { padding-bottom: 80px; } */
+/* ticket 1239: the room is now set inline from the pill's own size (FIND_PILL_CLEARANCE). Beside the page the
+   answers box has a fixed height, so the pane's height: 100% stopped at it and the rows spilled past the
+   room; scrolled to the end, the last row sat on the box's edge under the pill. The pane now grows with its rows
+   (its own minHeight). */
+[data-answers-row]:not([data-answers-head]):not([aria-selected='true']):hover {
+  /* set from WEALFLOW_THEME.look.row.hover on the table, so a palette swap reaches it */
+  background: var(--answers-row-hover);
+}
+@container answers (max-width: 479px) {
+  [data-answers-row] {
+    /* grid-template-columns: minmax(0, 1fr) auto 2.75rem;
+    grid-template-areas: 'name amount edit' 'line status edit'; */
+    /* grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name amount' 'line amount'; */
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name amount' 'line actions';
+    row-gap: 2px;
+    padding-block: 6px !important;
+  }
+  [data-answers-row] > [data-cell='status'] { justify-self: end; }
+  /* [data-answers-row] > [data-answers-editing] { grid-column: 1 / -1; grid-row: 3; } */
+  /* the column names only fit the wide grid; screen readers still read them */
+  [data-answers-head] {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container review (max-width: 895px) {
+  [data-review-preview][data-page-open='false'] {
+    display: none;
+  }
+  [data-review-hide-page],
+  [data-review-show-page] {
+    display: inline-flex !important;
+  }
+  /* on a phone the answers scroll with the page, never inside a box */
+  [data-review-answers] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  /* the house touch target on a phone */
+  [data-review-card] button,
+  [data-review-rest] button,
+  [data-answers-detail] button {
+    min-height: 44px;
+  }
+  [data-answers-row] button,
+  [data-answers-row] input {
+    min-height: 44px;
+  }
+  [data-answers-row] button {
+    min-width: 44px;
+  }
+  /* the pane's buttons and the History toggle carry inline sizes; these variables are what lift them */
+  [data-answers-detail] {
+    --answers-control-min-height: 44px;
+    --answers-toggle-padding: 14px;
+  }
+}
+/* Twenty's phone test (useIsMobile): there Find sits above the mobile nav bar, so the answers end with more room */
+@media (max-width: 768px) {
+  [data-review-answers] {
+    --answers-find-room: var(--answers-find-room-phone);
+  }
+}

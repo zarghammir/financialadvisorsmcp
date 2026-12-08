@@ -1,0 +1,26 @@
+{
+  "_note": "Shape only, written by hand for #523 from Mistral's chat completions reply: the made-up T1 in src/extract/__tests__/synthetic-t1.ts, no real person, no real SIN. Not a recording of a paid call.",
+  "method": "POST",
+  "status": 200,
+  "body": {
+    "id": "synthetic-chat-reply",
+    "object": "chat.completion",
+    "created": 1762862400,
+    "model": "mistral-small-latest",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"tax_year\":{\"raw_text\":\"2024\",\"word_ids\":[\"w5\"],\"confidence\":0.95},\"first_name\":{\"raw_text\":\"Avery\",\"word_ids\":[\"w8\"],\"confidence\":0.95},\"last_name\":{\"raw_text\":\"Testcase\",\"word_ids\":[\"w11\"],\"confidence\":0.95},\"date_of_birth\":{\"raw_text\":\"1980-05-17\",\"word_ids\":[\"w19\"],\"confidence\":0.95},\"email\":{\"raw_text\":\"avery@example.com\",\"word_ids\":[\"w22\"],\"confidence\":0.95},\"lines\":[{\"line_code\":\"10100\",\"code_word_ids\":[\"w28\"],\"amount_raw_text\":\"62,000.00\",\"amount_word_ids\":[\"w29\"],\"confidence\":0.9},{\"line_code\":\"12100\",\"code_word_ids\":[\"w35\"],\"amount_raw_text\":\"1,234.56\",\"amount_word_ids\":[\"w36\"],\"confidence\":0.9},{\"line_code\":\"15000\",\"code_word_ids\":[\"w39\"],\"amount_raw_text\":\"63,234 56\",\"amount_word_ids\":[\"w40\",\"w41\"],\"confidence\":0.9},{\"line_code\":\"20800\",\"code_word_ids\":[\"w44\"],\"amount_raw_text\":\"5,000.00\",\"amount_word_ids\":[\"w45\"],\"confidence\":0.9},{\"line_code\":\"23600\",\"code_word_ids\":[\"w48\"],\"amount_raw_text\":\"58,234.56\",\"amount_word_ids\":[\"w49\"],\"confidence\":0.9},{\"line_code\":\"26000\",\"code_word_ids\":[\"w52\"],\"amount_raw_text\":\"58,234.56\",\"amount_word_ids\":[\"w53\"],\"confidence\":0.9},{\"line_code\":\"48400\",\"code_word_ids\":[\"w55\"],\"amount_raw_text\":\"1,204.11\",\"amount_word_ids\":[\"w56\"],\"confidence\":0.9}]}"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1650,
+      "completion_tokens": 880,
+      "total_tokens": 2530
+    }
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "schema_id": "wealflow.noa.v0.1",
+  "status": "draft_v0.1",
+  "scope": "Draft field recognition specification; not a completeness guarantee or certified extraction answer key",
+  "identity_signals": [
+    "Notice of assessment",
+    "Tax assessment",
+    "Notice details",
+    "RRSP deduction limit and available contribution room statement"
+  ],
+  "segmentation": [
+    "Recognize each notice independently (assessed year, issue date, original/reassessment).",
+    "The 2024 NOA has six pages and 2025 has four; extra instructional page is not a financial fact.",
+    "Separate Notice details, Account summary, Tax assessment line table, CRA changes, RRSP limit statement, explanatory instructions."
+  ],
+  "fields": [
+    {
+      "id": "noa.identity.tax_year",
+      "label": "Tax year",
+      "type": "year",
+      "semantic": "individual.tax.assessment_year",
+      "scope": "Notice details",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.identity.issue_date",
+      "label": "Date issued",
+      "type": "date",
+      "scope": "Notice details",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.identity.notice_type",
+      "label": "Notice type",
+      "type": "enum",
+      "scope": "Header",
+      "locate": "Notice of Assessment vs Reassessment vs other notice",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.summary.amount_due",
+      "label": "Amount due",
+      "type": "money",
+      "semantic": "individual.tax.account_amount_due",
+      "scope": "Account summary",
+      "locate": "Do not substitute balance from this assessment",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.summary.balance_due",
+      "label": "Balance due",
+      "type": "money",
+      "semantic": "individual.tax.account_balance_due",
+      "scope": "Tax assessment summary",
+      "locate": "Preserve DR/CR direction",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.summary.previous_balance",
+      "label": "Previous account balance",
+      "type": "money",
+      "scope": "Tax assessment summary",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.summary.assessment_balance",
+      "label": "Balance from this assessment",
+      "type": "money",
+      "scope": "Tax assessment summary",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.summary.pay_by",
+      "label": "Pay by date",
+      "type": "date",
+      "scope": "Account summary",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.rrsp.limit_next_year",
+      "label": "Next-year RRSP deduction limit",
+      "type": "money",
+      "semantic": "individual.rrsp.next_year_deduction_limit",
+      "scope": "RRSP deduction limit statement",
+      "locate": "Tax year of value may be one later than assessment year",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.rrsp.available_room_next_year",
+      "label": "Next-year available RRSP contribution room",
+      "type": "money",
+      "semantic": "individual.rrsp.available_contribution_room",
+      "scope": "RRSP deduction limit statement",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.rrsp.reported_unused",
+      "label": "Unused RRSP contributions",
+      "type": "money",
+      "scope": "RRSP deduction limit statement",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.explanations",
+      "label": "CRA assessment change explanations",
+      "type": "text",
+      "scope": "Explanation / additional information",
+      "condition": "if_present",
+      "repeatable": true
+    },
+    {
+      "id": "noa.line.15000",
+      "label": "Assessed total income",
+      "type": "money",
+      "code": "15000",
+      "semantic": "individual.assessed.total_income",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.23600",
+      "label": "Assessed net income",
+      "type": "money",
+      "code": "23600",
+      "semantic": "individual.assessed.net_income",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.26000",
+      "label": "Assessed taxable income",
+      "type": "money",
+      "code": "26000",
+      "semantic": "individual.assessed.taxable_income",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.35000",
+      "label": "Assessed federal credits",
+      "type": "money",
+      "code": "35000",
+      "semantic": "individual.assessed.federal_credits",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.61500",
+      "label": "Provincial credits",
+      "type": "money",
+      "code": "61500",
+      "semantic": "individual.assessed.provincial_credits",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.42000",
+      "label": "Net federal tax",
+      "type": "money",
+      "code": "42000",
+      "semantic": "individual.assessed.federal_tax",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.42800",
+      "label": "Net provincial tax",
+      "type": "money",
+      "code": "42800",
+      "semantic": "individual.assessed.provincial_tax",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.43500",
+      "label": "Total payable",
+      "type": "money",
+      "code": "43500",
+      "semantic": "individual.assessed.total_payable",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.43700",
+      "label": "Total income tax deducted",
+      "type": "money",
+      "code": "43700",
+      "semantic": "individual.assessed.tax_withheld",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "noa.line.48200",
+      "label": "Total credits",
+      "type": "money",
+      "code": "48200",
+      "semantic": "individual.assessed.total_credits",
+      "scope": "Tax assessment line summary",
+      "locate": "Exact line code and reported assessed amount; preserve zero vs blank and DR/CR where applicable",
+      "condition": "if_present",
+      "repeatable": false
+    }
+  ],
+  "extraction_rules": [
+    "First classify document and per-page subdocument/section; do not assume fixed page numbers or page count.",
+    "Prefer native PDF text and word bounding boxes; for pages lacking extractable text, route to OCR plus layout reconstruction. Use page images/form widgets for checkbox state.",
+    "A field match requires document family, section or form ID, code or anchored label, correct row and column, and evidence coordinates; code-alone is insufficient.",
+    "Keep values by document, issuer/entity, tax year or as-of date, currency, and source. Prior-year comparative records are comparative facts, not independent filings.",
+    "Preserve blank, explicit_zero, absent, not_applicable, unreadable, ambiguous, and pending_review as distinct statuses. Do not equate empty with zero.",
+    "Treat negative numbers in parentheses as negatives unless the document defines the notation differently. Do not infer currency without evidence/default justified by issuer.",
+    "Never allow validation to overwrite observed numbers. Failed calculations become discrepancies for review.",
+    "Return source page, bounding box or evidence span, exact field label, raw text, normalized value, unit, provenance and confidence status for each fact.",
+    "Separate extracted facts from advisor semantic mapping; no unverified fact may become an approved profile value.",
+    "Mask SIN and sensitive IDs in logs/prompts/search. Restrict source documents and results by client permissions; keep client identifiers out of test fixtures.",
+    "DR means debit (owing to CRA) and CR means credit; retain direction explicitly as status/sign even when raw amount is positive.",
+    "Noa balance due may include prior-year account balance; never describe it as tax owing from the specific return by default.",
+    "CRA assessed amounts supersede filed T1 for assessed view but both remain separate immutable source facts.",
+    "RRSP limits have target contribution year; do not assign them automatically to notice tax year."
+  ],
+  "validations": [
+    "total payable - total credits = balance from this assessment when sufficient fields and direction known",
+    "balance from assessment plus previous account balance = balance due when no other adjustments and compatible DR/CR signs",
+    "RRSP deduction limit minus previously reported unused contributions = contribution room when applicable"
+  ],
+  "search_questions": [
+    "What did CRA assess for 2025?",
+    "What is the balance due on the latest NOA?",
+    "What is next year RRSP contribution room?"
+  ],
+  "fallback": "Discover additional populated rows dynamically; retain unknown code/label/value/type/section/source and send mappings for review; do not fabricate field meaning."
+}

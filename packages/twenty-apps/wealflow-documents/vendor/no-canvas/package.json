@@ -1,0 +1,7 @@
+{
+  "name": "canvas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Empty stand-in so pdf.js installs no native canvas binary. Page counting never renders.",
+  "license": "MIT"
+}

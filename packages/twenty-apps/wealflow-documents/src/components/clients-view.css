@@ -1,0 +1,53 @@
+/* Client rows are a four-column table; under 640px each row becomes two lines and the header goes. */
+[data-client-row] {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr) 120px auto;
+  align-items: center;
+  column-gap: var(--t-spacing-4);
+}
+
+[data-client-row]:not([data-client-head]):hover {
+  background: var(--t-background-transparent-lighter);
+}
+
+@media (max-width: 640px) {
+  [data-client-row] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--t-spacing-1);
+  }
+
+  [data-client-head] {
+    display: none;
+  }
+
+  [data-client-row] > [data-client-people] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Family tree and Corporate: Twenty's standard 32px button, and 44px where the pointer is a finger. */
+[data-card-action] {
+  --tw-button-size: var(--t-spacing-8);
+}
+
+@media (pointer: coarse) {
+  [data-card-action] {
+    --tw-button-size: 44px;
+  }
+}
+
+/* Glass: opaque for people who ask for less transparency, and where the browser cannot blur. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-wf-glass] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--t-background-primary) !important;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-wf-glass] {
+    background: var(--t-background-primary) !important;
+  }
+}

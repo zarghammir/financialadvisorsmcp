@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.wealflow.local/extracted-facts-v0.1.json",
+  "title": "WealFlow extracted document facts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "document",
+    "facts",
+    "issues"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_id",
+        "document_type",
+        "processing_status"
+      ],
+      "properties": {
+        "document_id": {
+          "type": "string"
+        },
+        "document_type": {
+          "type": "string"
+        },
+        "processing_status": {
+          "enum": [
+            "classified",
+            "unknown",
+            "needs_review"
+          ]
+        },
+        "tax_year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "period_start": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period_end": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "as_of_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subdocuments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "page_from",
+              "page_to"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "page_from": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "page_to": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "classification_confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact_id",
+          "field_id",
+          "field_label",
+          "type",
+          "value_state",
+          "raw_value",
+          "normalized_value",
+          "source",
+          "verification_state",
+          "source_kind"
+        ],
+        "properties": {
+          "fact_id": {
+            "type": "string"
+          },
+          "field_id": {
+            "type": "string"
+          },
+          "field_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field_label": {
+            "type": "string"
+          },
+          "section_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "money",
+              "number",
+              "percentage",
+              "date",
+              "year",
+              "text",
+              "identifier",
+              "entity_name",
+              "province",
+              "enum",
+              "checkbox",
+              "reference",
+              "event",
+              "table_row",
+              "entity_relationship"
+            ]
+          },
+          "value_state": {
+            "enum": [
+              "present",
+              "explicit_zero",
+              "blank_on_form",
+              "absent",
+              "not_applicable",
+              "unreadable",
+              "ambiguous",
+              "pending_review"
+            ]
+          },
+          "raw_value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalized_value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "period_start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period_end": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "column_role": {
+            "enum": [
+              "current",
+              "previous",
+              "historical",
+              "as_of",
+              "none",
+              "unknown"
+            ]
+          },
+          "source_kind": {
+            "enum": [
+              "filed_return",
+              "assessment",
+              "account_ledger",
+              "preparer_worksheet",
+              "prepared_financial_statements",
+              "comparative_in_current_document",
+              "supporting_schedule",
+              "unknown"
+            ]
+          },
+          "verification_state": {
+            "enum": [
+              "machine_extracted",
+              "validated",
+              "needs_review",
+              "approved",
+              "rejected"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "page",
+              "evidence_text"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "evidence_text": {
+                "type": "string"
+              },
+              "bbox": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "word_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "subdocument_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "semantic_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linked_entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repeat_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "issue_code",
+          "severity",
+          "description",
+          "fact_ids"
+        ],
+        "properties": {
+          "issue_code": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "blocking"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "fact_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

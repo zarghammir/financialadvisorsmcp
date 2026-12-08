@@ -1,0 +1,576 @@
+import { defineObject, FieldType, NumberDataType } from 'twenty-sdk/define';
+
+import { MAX_PAGE_FILES } from '../pipeline/page-fields.ts';
+
+const ExtractedDocumentStatus = {
+  UPLOADED: 'UPLOADED',
+  PROCESSING: 'PROCESSING',
+  READY: 'READY',
+  FAILED: 'FAILED',
+  REJECTED: 'REJECTED',
+  WAITING_FOR_BUDGET: 'WAITING_FOR_BUDGET',
+} as const;
+
+const DocumentFamily = {
+  T1: 'T1',
+  TAX_FORM: 'TAX_FORM',
+  T2: 'T2',
+  NOA: 'NOA',
+  CRA_ACCOUNT_STATEMENT: 'CRA_ACCOUNT_STATEMENT',
+  CORPORATE_FINANCIALS: 'CORPORATE_FINANCIALS',
+  UNKNOWN: 'UNKNOWN',
+} as const;
+
+export const EXTRACTED_DOCUMENT_UNIVERSAL_IDENTIFIER =
+  'b511a002-7f3a-4c2d-8e1f-511000000002';
+
+export const EXTRACTED_DOCUMENT_NAME_FIELD_ID =
+  'b511b001-7f3a-4c2d-8e1f-511000000101';
+
+export const EXTRACTED_DOCUMENT_ATTACHMENT_FIELD_ID =
+  'b511b002-7f3a-4c2d-8e1f-511000000102';
+
+export const DOCUMENT_STATUS_FIELD_ID = 'b511b003-7f3a-4c2d-8e1f-511000000103';
+export const DOCUMENT_FAMILY_FIELD_ID = 'b511b004-7f3a-4c2d-8e1f-511000000104';
+export const PAGE_COUNT_FIELD_ID = 'b511b005-7f3a-4c2d-8e1f-511000000105';
+export const FAILURE_REASON_FIELD_ID = 'b511b007-7f3a-4c2d-8e1f-511000000107';
+export const CLASSIFIED_AT_FIELD_ID = 'b521b001-7f3a-4c2d-8e1f-521000000101';
+export const FAMILY_REASON_FIELD_ID = 'b521b004-7f3a-4c2d-8e1f-521000000104';
+export const FAMILY_NOTE_FIELD_ID = 'b521b008-7f3a-4c2d-8e1f-521000000108';
+export const DOCUMENT_TITLE_FIELD_ID = 'b1075b01-afaa-4cad-8eaf-abbaaaaaaab1';
+export const DOCUMENT_YEAR_FIELD_ID = 'b1075b02-afaa-4cad-8eaf-abbaaaaaaab2';
+
+export default defineObject({
+  universalIdentifier: EXTRACTED_DOCUMENT_UNIVERSAL_IDENTIFIER,
+  nameSingular: 'extractedDocument',
+  namePlural: 'extractedDocuments',
+  labelSingular: 'Extracted document',
+  labelPlural: 'Extracted documents',
+  description: 'An uploaded document and its extraction pipeline state.',
+  icon: 'IconFile',
+  labelIdentifierFieldMetadataUniversalIdentifier: EXTRACTED_DOCUMENT_NAME_FIELD_ID,
+  fields: [
+    {
+      universalIdentifier: EXTRACTED_DOCUMENT_NAME_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'name',
+      label: 'Name',
+      description: 'Display name for this document.',
+      icon: 'IconAbc',
+    },
+    {
+      universalIdentifier: EXTRACTED_DOCUMENT_ATTACHMENT_FIELD_ID,
+      type: FieldType.FILES,
+      name: 'attachment',
+      label: 'Attachment',
+      description: 'The source file in the native file store.',
+      icon: 'IconPaperclip',
+      universalSettings: { maxNumberOfValues: 1 },
+    },
+    {
+      universalIdentifier: DOCUMENT_STATUS_FIELD_ID,
+      type: FieldType.SELECT,
+      name: 'status',
+      label: 'Status',
+      description: 'Pipeline status for this document.',
+      icon: 'IconProgress',
+      defaultValue: `'${ExtractedDocumentStatus.UPLOADED}'`,
+      options: [
+        {
+          id: 'b511c001-7f3a-4c2d-8e1f-511000000201',
+          value: ExtractedDocumentStatus.UPLOADED,
+          label: 'Uploaded',
+          position: 0,
+          color: 'gray',
+        },
+        {
+          id: 'b511c002-7f3a-4c2d-8e1f-511000000202',
+          value: ExtractedDocumentStatus.PROCESSING,
+          label: 'Processing',
+          position: 1,
+          color: 'orange',
+        },
+        {
+          id: 'b511c003-7f3a-4c2d-8e1f-511000000203',
+          value: ExtractedDocumentStatus.READY,
+          label: 'Ready',
+          position: 2,
+          color: 'green',
+        },
+        {
+          id: 'b511c004-7f3a-4c2d-8e1f-511000000204',
+          value: ExtractedDocumentStatus.FAILED,
+          label: 'Failed',
+          position: 3,
+          color: 'red',
+        },
+        {
+          id: 'b511c005-7f3a-4c2d-8e1f-511000000205',
+          value: ExtractedDocumentStatus.REJECTED,
+          label: 'Rejected',
+          position: 4,
+          color: 'red',
+        },
+        {
+          id: 'b520c001-7f3a-4c2d-8e1f-520000000201',
+          value: ExtractedDocumentStatus.WAITING_FOR_BUDGET,
+          label: 'Waiting for budget',
+          position: 5,
+          color: 'yellow',
+        },
+      ],
+    },
+    {
+      universalIdentifier: DOCUMENT_FAMILY_FIELD_ID,
+      type: FieldType.SELECT,
+      name: 'documentFamily',
+      label: 'Document family',
+      description: 'Known document type for extraction schemas.',
+      icon: 'IconCategory',
+      defaultValue: `'${DocumentFamily.UNKNOWN}'`,
+      options: [
+        { id: 'bb8a0685-e1e1-4c74-9e9d-4ddfecdba587', value: DocumentFamily.TAX_FORM, label: 'Other tax form or slip', position: 6, color: 'blue' },
+        {
+          id: 'b511c011-7f3a-4c2d-8e1f-511000000211',
+          value: DocumentFamily.T1,
+          label: 'T1',
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'b511c012-7f3a-4c2d-8e1f-511000000212',
+          value: DocumentFamily.T2,
+          label: 'T2',
+          position: 1,
+          color: 'blue',
+        },
+        {
+          id: 'b511c013-7f3a-4c2d-8e1f-511000000213',
+          value: DocumentFamily.NOA,
+          label: 'NOA',
+          position: 2,
+          color: 'purple',
+        },
+        {
+          id: 'b511c014-7f3a-4c2d-8e1f-511000000214',
+          value: DocumentFamily.CRA_ACCOUNT_STATEMENT,
+          label: 'CRA account statement',
+          position: 3,
+          color: 'turquoise',
+        },
+        {
+          id: 'b511c015-7f3a-4c2d-8e1f-511000000215',
+          value: DocumentFamily.CORPORATE_FINANCIALS,
+          label: 'Corporate financials',
+          position: 4,
+          color: 'green',
+        },
+        {
+          id: 'b511c016-7f3a-4c2d-8e1f-511000000216',
+          value: DocumentFamily.UNKNOWN,
+          label: 'Unknown',
+          position: 5,
+          color: 'gray',
+        },
+      ],
+    },
+    {
+      universalIdentifier: PAGE_COUNT_FIELD_ID,
+      type: FieldType.NUMBER,
+      name: 'pageCount',
+      label: 'Page count',
+      description: 'Number of pages in the attachment.',
+      icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511b006-7f3a-4c2d-8e1f-511000000106',
+      type: FieldType.TEXT,
+      name: 'schemaPackVersion',
+      label: 'Schema pack version',
+      description: 'Version of the extraction schema pack used.',
+      icon: 'IconVersions',
+    },
+    {
+      universalIdentifier: FAILURE_REASON_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'failureReason',
+      label: 'Failure reason',
+      description: 'Why processing failed, if applicable.',
+      icon: 'IconAlertTriangle',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b520b001-7f3a-4c2d-8e1f-520000000101',
+      type: FieldType.FILES,
+      name: 'pageImages',
+      label: 'Page images',
+      description: 'Each page with every SIN blacked out, page-0001.png onward. The viewer shows only these.',
+      icon: 'IconPhoto',
+      // Twenty's most files in one field; a longer document is refused before any page is stored
+      universalSettings: { maxNumberOfValues: MAX_PAGE_FILES },
+    },
+    {
+      universalIdentifier: 'b520b002-7f3a-4c2d-8e1f-520000000102',
+      type: FieldType.ARRAY,
+      name: 'refusedPages',
+      label: 'Refused pages',
+      description: 'Page numbers that could not be shown safely, such as "3".',
+      icon: 'IconEyeOff',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b520b003-7f3a-4c2d-8e1f-520000000103',
+      type: FieldType.ARRAY,
+      name: 'ocrFailedPages',
+      label: 'OCR failed pages',
+      description: 'Page numbers OCR could not read after its retries, such as "3".',
+      icon: 'IconAlertTriangle',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'bdfaecab-fdea-4cbd-aefb-cdefabdcefab',
+      type: FieldType.ARRAY,
+      name: 'refusedPageReasons',
+      label: 'Refused page reasons',
+      description: 'Why each refused page was refused: page, stage, code and a shape of d, a, _, |, . and /. Never a digit or a word of the page.',
+      icon: 'IconEyeOff',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b520b004-7f3a-4c2d-8e1f-520000000104',
+      type: FieldType.FILES,
+      name: 'pageWords',
+      label: 'Page words',
+      description: 'Each read page’s masked words and boxes, page-0001-words.json onward.',
+      icon: 'IconTextRecognition',
+      universalSettings: { maxNumberOfValues: MAX_PAGE_FILES },
+    },
+    {
+      universalIdentifier: 'b523b001-7f3a-4c2d-8e1f-523000000101',
+      type: FieldType.DATE_TIME,
+      name: 'pagesReadAt',
+      label: 'Pages read at',
+      description: 'When every page that could be read was read. Starts reading the values.',
+      icon: 'IconClockCheck',
+      isNullable: true,
+      // written only by the reading job; a hand edit would start a run on pages never read
+      isUIEditable: false,
+    },
+    // #571, #643: stamped by the reading job's claim and the values run's. The unstick sweep takes a
+    // PROCESSING document only once this is 10 minutes old, so a hand edit could hand a live run's
+    // document on; the upload sweep reads only an UPLOADED one where it is empty (#749).
+    {
+      universalIdentifier: 'b571b001-7f3a-4c2d-8e1f-571000000201',
+      type: FieldType.DATE_TIME,
+      name: 'claimedAt',
+      label: 'Reading claimed at',
+      description: 'When a reading run took this document. A run stopped mid-read leaves it behind.',
+      icon: 'IconClock',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b788baaa-afaa-4cad-8eaf-abbaaaaaaab1',
+      type: FieldType.DATE_TIME,
+      name: 'readingPausedAt',
+      label: 'Reading paused at',
+      description: 'When a reading run stopped with pages left. Empty again once the next run goes on.',
+      icon: 'IconClock',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b788baaa-afaa-4cad-8eaf-abbaaaaaaab2',
+      type: FieldType.NUMBER,
+      name: 'readingRuns',
+      label: 'Reading runs',
+      description: 'How many times a reading went on after a pause. A reading that passes the limit is stopped.',
+      icon: 'IconListNumbers',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b976baaa-afaa-4cad-8eaf-abbaaaaaaab1',
+      type: FieldType.DATE_TIME,
+      name: 'waitingForReaderAt',
+      label: 'Waiting for reader at',
+      description: 'Set while this document waits for its turn at the page reader, behind other documents. Empty again once its next pages are stored.',
+      icon: 'IconClock',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // #988: a first page the reader takes and never answers fails the file after about ten minutes
+    {
+      universalIdentifier: 'b988baaa-afaa-4cad-8eaf-abbaaaaaaab1',
+      type: FieldType.DATE_TIME,
+      name: 'firstPageLateAt',
+      label: 'First page late since',
+      description: 'Set when the page reader took this document’s first page and answered it late. Empty again once the first page is read. After about ten minutes the reading fails.',
+      icon: 'IconClock',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // #629: counted by "Read again", which may pay for OCR again; the rule stops it after a few tries
+    {
+      universalIdentifier: 'b629b001-7f3a-4c2d-8e1f-629000000101',
+      type: FieldType.NUMBER,
+      name: 'readAgainCount',
+      label: 'Read again count',
+      description: 'How many times a failed document was read again. Each try may pay for OCR again.',
+      icon: 'IconRefresh',
+      isNullable: true,
+      // written only by the Read again action; a hand edit would reset the limit on paid tries
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b523b002-7f3a-4c2d-8e1f-523000000102',
+      type: FieldType.TEXT,
+      name: 'extractionRunId',
+      label: 'Extraction run',
+      description: 'The run reading this document’s values. Set once, so a repeated event reads nothing twice.',
+      icon: 'IconProgress',
+      isNullable: true,
+      // written only by the extract run; a hand-typed id would block the document's claim
+      isUIEditable: false,
+    },
+    // #521 sorting: written by classify-document-on-read; a person's pick is never overwritten
+    {
+      universalIdentifier: CLASSIFIED_AT_FIELD_ID,
+      type: FieldType.DATE_TIME,
+      name: 'classifiedAt',
+      label: 'Sorted at',
+      description: 'When the document was sorted by its words. Set once, so a repeated event sorts nothing twice.',
+      icon: 'IconClockCheck',
+      isNullable: true,
+      // a hand edit would stop the document from ever being sorted
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b521b002-7f3a-4c2d-8e1f-521000000102',
+      type: FieldType.NUMBER,
+      name: 'familyConfidence',
+      label: 'Family confidence',
+      description: 'How sure the sort was, from 0 to 1. Below 0.5 the document is held for a person.',
+      icon: 'IconGauge',
+      isNullable: true,
+      isUIEditable: false,
+      universalSettings: { dataType: NumberDataType.FLOAT, decimals: 3 },
+    },
+    {
+      universalIdentifier: 'b521b003-7f3a-4c2d-8e1f-521000000103',
+      type: FieldType.SELECT,
+      name: 'familySource',
+      label: 'Family set by',
+      description: 'Who set the document family: the rules, or a person.',
+      icon: 'IconUserCheck',
+      isNullable: true,
+      // PERSON is written by record-family-pick, never typed
+      isUIEditable: false,
+      options: [
+        {
+          id: 'b521c001-7f3a-4c2d-8e1f-521000000201',
+          value: 'RULES',
+          label: 'Rules',
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'b521c002-7f3a-4c2d-8e1f-521000000202',
+          value: 'PERSON',
+          label: 'Person',
+          position: 1,
+          color: 'green',
+        },
+      ],
+    },
+    {
+      universalIdentifier: FAMILY_REASON_FIELD_ID,
+      type: FieldType.SELECT,
+      name: 'familyReason',
+      label: 'Held for',
+      description: 'Why the rules left the family for a person to pick. Empty when they set it.',
+      icon: 'IconHandStop',
+      isNullable: true,
+      isUIEditable: false,
+      options: [
+        {
+          id: 'b521c011-7f3a-4c2d-8e1f-521000000211',
+          value: 'UNSURE',
+          label: 'Unsure',
+          position: 0,
+          color: 'orange',
+        },
+        {
+          id: 'b521c012-7f3a-4c2d-8e1f-521000000212',
+          value: 'MIXED',
+          label: 'Two documents',
+          position: 1,
+          color: 'orange',
+        },
+        {
+          id: 'b521c013-7f3a-4c2d-8e1f-521000000213',
+          value: 'CHECKLIST',
+          label: 'Checklist',
+          position: 2,
+          color: 'gray',
+        },
+        {
+          id: 'b521c014-7f3a-4c2d-8e1f-521000000214',
+          value: 'NOT_SUPPORTED',
+          label: 'Not supported',
+          position: 3,
+          color: 'gray',
+        },
+        {
+          id: 'b521c015-7f3a-4c2d-8e1f-521000000215',
+          value: 'SIN_SHOWN',
+          label: 'SIN shown',
+          position: 4,
+          color: 'red',
+        },
+        {
+          id: 'b521c016-7f3a-4c2d-8e1f-521000000216',
+          value: 'WORDS_UNREADABLE',
+          label: 'Unreadable',
+          position: 5,
+          color: 'red',
+        },
+        {
+          id: 'b521c017-7f3a-4c2d-8e1f-521000000217',
+          value: 'FAILED',
+          label: 'Failed',
+          position: 6,
+          color: 'red',
+        },
+      ],
+    },
+    {
+      universalIdentifier: FAMILY_NOTE_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'familyNote',
+      label: 'Why it’s held',
+      description: 'Why the document is held and what to do. Cleared once a person picks its family.',
+      icon: 'IconInfoCircle',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b521b005-7f3a-4c2d-8e1f-521000000105',
+      type: FieldType.NUMBER,
+      name: 'familyMixedFromPage',
+      label: 'Second document from page',
+      description: 'The page where another document seems to start, when two are in one file.',
+      icon: 'IconFile',
+      isNullable: true,
+      isUIEditable: false,
+      universalSettings: { dataType: NumberDataType.INT, decimals: 0 },
+    },
+    // #621: stamped by confirm-company; its claim needs it empty, so a hand edit would block a confirm
+    {
+      universalIdentifier: 'b621b001-7f3a-4c2d-8e1f-621000000101',
+      type: FieldType.DATE_TIME,
+      name: 'companyConfirmedAt',
+      label: 'Company confirmed at',
+      description: 'When an advisor picked or made this document’s company.',
+      icon: 'IconClockCheck',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b521b006-7f3a-4c2d-8e1f-521000000106',
+      type: FieldType.TEXT,
+      name: 'classifierLabel',
+      label: 'Sorted as',
+      description: 'The full kind the rules sorted it as, such as personal_tax.t4_slip.',
+      icon: 'IconTag',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b521b007-7f3a-4c2d-8e1f-521000000107',
+      type: FieldType.TEXT,
+      name: 'classifierVersion',
+      label: 'Sorting rules version',
+      description: 'The rules version that sorted it.',
+      icon: 'IconVersions',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // #671: never a SIN or a value: a keyed hash in letters, sealed to this document
+    // #918: read only by this app's own token, like the person's fingerprint
+    {
+      universalIdentifier: 'b671b001-7f3a-4c2d-8e1f-b671facade01',
+      type: FieldType.TEXT,
+      name: 'sinFingerprint',
+      label: 'SIN fingerprint',
+      description: 'A one-way keyed hash of the filer’s SIN, for matching only. It can’t be turned back into the number.',
+      icon: 'IconFingerprint',
+      isNullable: true,
+      isUIEditable: false,
+      disabledFieldPermissionActions: ['canReadFieldValue'],
+    },
+    // #818: counts and line codes only, as JSON text: never a value, a word of a page or a name
+    {
+      universalIdentifier: 'b818b001-7f3a-4c2d-8e1f-b818facade01',
+      type: FieldType.TEXT,
+      name: 'readingSummary',
+      label: 'Reading summary',
+      description:
+        'Counts from the run that read this document’s values, and how each line of the form’s list ended: read, blank, held or not printed. No value is kept here.',
+      icon: 'IconListDetails',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // #987: written by confirm-person and auto-attach-person-on-update, never typed
+    {
+      universalIdentifier: 'b987b001-7f3a-4c2d-8e1f-987000000101',
+      type: FieldType.SELECT,
+      name: 'clientSetBy',
+      label: 'Client set by',
+      description: 'Who put this document on its client: an advisor, or the app by itself. Empty when it was set by hand.',
+      icon: 'IconUserCheck',
+      isNullable: true,
+      isUIEditable: false,
+      options: [
+        { id: 'b987c001-7f3a-4c2d-8e1f-987000000201', value: 'ADVISOR', label: 'Advisor', position: 0, color: 'green' },
+        { id: 'b987c002-7f3a-4c2d-8e1f-987000000202', value: 'AUTO_ATTACHED', label: 'Attached automatically', position: 1, color: 'blue' },
+        { id: 'b987c003-7f3a-4c2d-8e1f-987000000203', value: 'AUTO_CREATED', label: 'New client made automatically', position: 2, color: 'purple' },
+      ],
+    },
+    // #1016: written by auto-attach-on-update on every run, never typed: a code only, never a value
+    {
+      universalIdentifier: 'b1016b01-7f3a-4c2d-8e1f-101600000101',
+      type: FieldType.TEXT,
+      name: 'attachOutcome',
+      label: 'Automatic attach',
+      description:
+        'What the automatic attach did on its last run: attached, attached_by_name, created, waiting:<reason> or skipped:<reason>. A code only, never a value from the document.',
+      icon: 'IconRobot',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // #1075: written by document-title-on-*, from category-settings.json and the document's year answer
+    {
+      universalIdentifier: DOCUMENT_TITLE_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'title',
+      label: 'Title',
+      description: 'What the document is and its year, such as T1 2024 or Notice of assessment 2023. Empty while it is still being read.',
+      icon: 'IconFileDescription',
+      isNullable: true,
+      isUIEditable: false,
+      isSearchable: true,
+    },
+    {
+      universalIdentifier: DOCUMENT_YEAR_FIELD_ID,
+      type: FieldType.NUMBER,
+      name: 'year',
+      label: 'Year',
+      description: 'The tax year the document is for, from its year answer. Empty when it shows none, or two different years.',
+      icon: 'IconCalendar',
+      isNullable: true,
+      isUIEditable: false,
+    },
+  ],
+});

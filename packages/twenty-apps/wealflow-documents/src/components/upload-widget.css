@@ -1,0 +1,107 @@
+/* The file inputs over the drop bar and a row's "Upload a new copy" are see-through, so their box shows where keyboard focus is. */
+[data-upload-drop]:has(input:focus-visible),
+[data-upload-copy]:has(input:focus-visible) {
+  outline: 2px solid var(--t-color-blue);
+  outline-offset: 2px;
+  border-radius: var(--t-border-radius-sm);
+}
+
+[data-upload-drop][data-drag-active] {
+  border-color: var(--t-color-blue);
+  background: var(--t-background-transparent-blue);
+}
+
+/* Measured on the widget's own width. The Document column goes first; under 640px each upload
+   is the file, then whose and the status, then its fix. !important because the
+   wide layout's cell sizes are inline styles. */
+[data-upload-table] {
+  container-type: inline-size;
+}
+
+[data-upload-table] [data-narrow-only] {
+  display: none !important;
+}
+
+@container (max-width: 899px) {
+  [data-upload-table] [data-cell='document'] {
+    display: none !important;
+  }
+  [data-upload-table] [data-narrow-only] {
+    display: block !important;
+  }
+}
+
+@container (max-width: 639px) {
+  [data-upload-table] thead {
+    display: none;
+  }
+  [data-upload-table] tr[data-upload-row] {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check file file'
+      'check client status'
+      'check action action';
+    row-gap: var(--t-spacing-1);
+    align-items: center;
+    column-gap: var(--t-spacing-2);
+    padding: var(--t-spacing-2) var(--t-spacing-2) var(--t-spacing-2) 0;
+  }
+  [data-upload-table] tr[data-upload-row] > td {
+    display: block;
+    height: auto !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+  [data-upload-table] td[data-cell='check'] { grid-area: check; }
+  [data-upload-table] td[data-cell='file'] { grid-area: file; }
+  [data-upload-table] td[data-cell='action'] { grid-area: action; text-align: left !important; }
+  [data-upload-table] td[data-cell='client'] { grid-area: client; padding-inline-start: var(--t-spacing-1) !important; }
+  [data-upload-table] td[data-cell='status'] { grid-area: status; justify-self: end; }
+  /* Check answers has no tick column or fix button: the file, then whose and the status */
+  [data-upload-table][data-no-select] tr[data-upload-row] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'file file'
+      'client status';
+    padding: var(--t-spacing-2);
+  }
+}
+
+[data-upload-table] tr[data-upload-row][data-selected] {
+  background: var(--upload-row-selected);
+}
+
+@media (hover: hover) {
+  [data-upload-table] tr[data-upload-row]:hover {
+    background: var(--upload-row-hover);
+  }
+}
+
+/* Touch: every control on the page is a 44px target, and the search box is 16px so the phone doesn't zoom. */
+@media (pointer: coarse) {
+  [data-upload-page] button:not([role='checkbox']) {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 860px) {
+  [data-upload-page] input[type='search'] {
+    font-size: 16px;
+  }
+}
+
+/* Glass: opaque for people who ask for less transparency, and where the browser cannot blur. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-upload-drop] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--t-background-primary) !important;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-upload-drop] {
+    background: var(--t-background-primary) !important;
+  }
+}

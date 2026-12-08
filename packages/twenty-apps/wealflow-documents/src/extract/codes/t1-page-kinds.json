@@ -1,0 +1,653 @@
+{
+  "source": "#1071: the pages a T1 package prints beyond the main return, one entry a page kind, read by ../t1-pages.ts. To read a new kind, add an entry, nothing else. marks: how the page is known, each a band (title: the top quarter; foot: the bottom 15%; page: anywhere) and a pattern on one printed line, folded to lower case. neverOn: a page with one of these marks is never read (a notice, Schedule 7, a T2); with pagesAfter, nor the pages after it until the return or a foot mark of a kind is printed again. A page of the return itself (form 50NN-R in its foot) is never read either. rows: each row the kind prints, by its label as printed (label, then other printed wordings in also), and its code or box when it prints one. code: printed on the row, never read as its amount; codeAlone: the code with words before it is enough to know the row. year: own (the return's year) or label (the year printed on the row; none printed holds it). value: money (default) or code, with its shape. place: right (default: the amount after the label on its row) or rightOrBelow (a slip's box: else the row just under the label). repeats: same (the kind prints one value a row: two different amounts are held) or each (a slip a payer: each print is its own row). wholeDollars: amounts with no cents are kept (a statement that prints whole dollars), unless the page prints cents somewhere; else they are held. dollarSign: value (an amount printed with $ is the row's) or form (a $ figure is the form's own text: a limit or a rate). codeWord: what the code is called in a row’s name (Box, Line). codePrinted: the form prints each coded row's code beside it, so a row found by its words alone, with no code, is another part's row: its amount is held and a blank there is not the row's. A row with no code is kept only when it prints its wording and no other word; else it is held the same way. A row that prints its own code after its words, and nothing at all right of it, is a blank line when every word left of the code is the label's own: letters, or a number shaped like one of the kind's codes, a line letter like 3C or a one or two digit line number, right after line or lines, after amount when it is short, or after a comma, and or to that carries on a list a line's name began. An amount right of the code is never read clean, as nothing else on the form checks it. lists: a heading and the rows printed under it, each a name and one amount, until a total. Wordings are from the CRA's own forms and notices; how each preparer's software words its pages is not confirmed until a replay counts it.",
+  "neverOn": [
+    {
+      "band": "title",
+      "pattern": "^(?:notice of (?:re)?assessment|avis de (?:nouvelle )?cotisation)\\b"
+    },
+    {
+      "band": "foot",
+      "pattern": "^t451\\b"
+    },
+    {
+      "band": "foot",
+      "pattern": "^5000-s7\\b"
+    },
+    {
+      "band": "title",
+      "pattern": "^(?:schedule|annexe) 7\\b|^rrsp, prpp and spp unused contributions"
+    },
+    {
+      "band": "foot",
+      "pattern": "^t2 (?:sch \\d+ )?[ef]\\b",
+      "pagesAfter": true
+    },
+    {
+      "band": "title",
+      "pattern": "corporation income tax return|declaration de revenus des societes",
+      "pagesAfter": true
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "rrsp_limit",
+      "name": "RRSP deduction limit statement",
+      "marks": [
+        {
+          "band": "title",
+          "pattern": "rrsp(?:/prpp)? deduction limit|deduction limit statement|rrsp(?:/prpp)? contribution room"
+        },
+        {
+          "band": "page",
+          "pattern": "rrsp(?:/prpp)? deduction limit for (?:19|20)\\d\\d"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": true,
+      "dollarSign": "value",
+      "rows": [
+        {
+          "key": "deduction_limit",
+          "label": "RRSP deduction limit for",
+          "also": [
+            "RRSP/PRPP deduction limit for",
+            "RRSP deduction limit",
+            "RRSP/PRPP deduction limit"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "unused_contributions",
+          "label": "Unused RRSP contributions",
+          "also": [
+            "Unused RRSP/PRPP contributions"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "available_contribution_room",
+          "label": "Available contribution room for",
+          "also": [
+            "Your available RRSP contribution room for",
+            "Available contribution room"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "unused_deduction_room",
+          "label": "Unused RRSP deduction room at the end of",
+          "also": [
+            "Unused RRSP deduction room"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "earned_income",
+          "label": "Earned income",
+          "year": "label"
+        },
+        {
+          "key": "pension_adjustment",
+          "label": "Pension adjustment (PA)",
+          "also": [
+            "Pension adjustment"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "pension_adjustment_reversal",
+          "label": "Pension adjustment reversal (PAR)",
+          "also": [
+            "Pension adjustment reversal"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "past_service_pension_adjustment",
+          "label": "Net past service pension adjustment (PSPA)",
+          "also": [
+            "Net past service pension adjustment"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "employer_prpp_contributions",
+          "label": "Employer’s PRPP contributions",
+          "also": [
+            "Employer PRPP contributions"
+          ],
+          "year": "label"
+        },
+        {
+          "key": "contributions_deducted",
+          "label": "Allowable RRSP contributions deducted",
+          "also": [
+            "RRSP contributions deducted"
+          ],
+          "year": "label"
+        }
+      ]
+    },
+    {
+      "kind": "training_credit",
+      "name": "Canada training credit limit",
+      "marks": [
+        {
+          "band": "page",
+          "pattern": "canada training credit limit"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": true,
+      "dollarSign": "value",
+      "rows": [
+        {
+          "key": "limit",
+          "label": "Canada training credit limit for",
+          "also": [
+            "Canada training credit limit"
+          ],
+          "year": "label"
+        }
+      ]
+    },
+    {
+      "kind": "benefits",
+      "name": "Benefit estimate",
+      "marks": [
+        {
+          "band": "title",
+          "pattern": "benefits? (?:and credits? )?(?:estimates?|calculation|summary)|(?:canada child benefit|ccb|gst/hst credit|canada carbon rebate|climate action (?:incentive|tax credit)) (?:estimates?|calculation|summary)"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": true,
+      "dollarSign": "value",
+      "rows": [
+        {
+          "key": "canada_child_benefit",
+          "label": "Canada child benefit",
+          "also": [
+            "Canada child benefit (CCB)"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "gst_hst_credit",
+          "label": "GST/HST credit",
+          "year": "own"
+        },
+        {
+          "key": "canada_carbon_rebate",
+          "label": "Canada carbon rebate",
+          "also": [
+            "Climate action incentive payment",
+            "Climate action incentive"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "bc_family_benefit",
+          "label": "BC family benefit",
+          "also": [
+            "British Columbia family benefit"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "bc_climate_action_tax_credit",
+          "label": "BC climate action tax credit",
+          "also": [
+            "British Columbia climate action tax credit"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "canada_workers_benefit_advance",
+          "label": "Canada workers benefit advance payments",
+          "year": "own"
+        }
+      ]
+    },
+    {
+      "kind": "t5",
+      "name": "T5 slip",
+      "marks": [
+        {
+          "band": "title",
+          "pattern": "statement of investment income|etat des revenus de placements|\\bt5 slips?\\b"
+        },
+        {
+          "band": "foot",
+          "pattern": "^t5 ?(?:\\(\\d{2}\\)|[ef]\\b)"
+        }
+      ],
+      "repeats": "each",
+      "wholeDollars": false,
+      "dollarSign": "value",
+      "rows": [
+        {
+          "key": "box_10",
+          "code": "10",
+          "label": "Actual amount of dividends other than eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_11",
+          "code": "11",
+          "label": "Taxable amount of dividends other than eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_12",
+          "code": "12",
+          "label": "Dividend tax credit for dividends other than eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_13",
+          "code": "13",
+          "label": "Interest from Canadian sources",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_14",
+          "code": "14",
+          "label": "Other income from Canadian sources",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_15",
+          "code": "15",
+          "label": "Foreign income",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_16",
+          "code": "16",
+          "label": "Foreign tax paid",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_17",
+          "code": "17",
+          "label": "Royalties from Canadian sources",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_18",
+          "code": "18",
+          "label": "Capital gains dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_24",
+          "code": "24",
+          "label": "Actual amount of eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_25",
+          "code": "25",
+          "label": "Taxable amount of eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "box_26",
+          "code": "26",
+          "label": "Dividend tax credit for eligible dividends",
+          "year": "own",
+          "place": "rightOrBelow"
+        }
+      ],
+      "codeWord": "Box"
+    },
+    {
+      "kind": "investment_income",
+      "name": "Investment income statement",
+      "marks": [
+        {
+          "band": "title",
+          "pattern": "investment income (?:summary|worksheet|details|statement)|interest (?:income )?(?:summary|worksheet|details)"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": false,
+      "dollarSign": "value",
+      "rows": [],
+      "lists": [
+        {
+          "key": "interest_by_payer",
+          "label": "Interest from",
+          "heading": "interest and other investment income|interest (?:income )?by (?:payer|issuer)|interest from canadian sources",
+          "end": "^total\\b"
+        }
+      ]
+    },
+    {
+      "kind": "bc428",
+      "name": "BC428",
+      "marks": [
+        {
+          "band": "foot",
+          "pattern": "^5010-c\\b"
+        },
+        {
+          "band": "title",
+          "pattern": "\\bbc428\\b"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": false,
+      "dollarSign": "form",
+      "rows": [
+        {
+          "key": "bc_tax_reduction",
+          "label": "BC tax reduction",
+          "also": [
+            "British Columbia tax reduction"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "provincial_foreign_tax_credit",
+          "label": "Provincial foreign tax credit",
+          "year": "own"
+        },
+        {
+          "key": "net_income_for_reduction",
+          "label": "Net income from line 23600 of your return",
+          "year": "own"
+        }
+      ]
+    },
+    {
+      "kind": "t2125",
+      "name": "T2125 business statement",
+      "marks": [
+        {
+          "band": "title",
+          "pattern": "statement of business or professional activities|\\bt2125\\b"
+        },
+        {
+          "band": "foot",
+          "pattern": "^t2125\\b"
+        }
+      ],
+      "repeats": "same",
+      "wholeDollars": false,
+      "dollarSign": "value",
+      "rows": [
+        {
+          "key": "industry_code",
+          "label": "Industry code",
+          "value": "code",
+          "shape": "^\\d{6}$",
+          "year": "own",
+          "place": "rightOrBelow"
+        },
+        {
+          "key": "gross_sales_3a",
+          "label": "Gross sales, commissions or fees",
+          "year": "own"
+        },
+        {
+          "key": "adjusted_gross_sales_8000",
+          "code": "8000",
+          "codeAlone": true,
+          "label": "Adjusted gross sales",
+          "year": "own"
+        },
+        {
+          "key": "reserves_deducted_last_year_8290",
+          "code": "8290",
+          "codeAlone": true,
+          "label": "Reserves deducted last year",
+          "year": "own"
+        },
+        {
+          "key": "other_income_8230",
+          "code": "8230",
+          "codeAlone": true,
+          "label": "Other income",
+          "year": "own"
+        },
+        {
+          "key": "gross_business_income_8299",
+          "code": "8299",
+          "codeAlone": true,
+          "label": "Gross business income",
+          "also": [
+            "Gross business or professional income"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "cost_of_goods_sold_8518",
+          "code": "8518",
+          "codeAlone": true,
+          "label": "Cost of goods sold",
+          "year": "own"
+        },
+        {
+          "key": "gross_profit_8519",
+          "code": "8519",
+          "codeAlone": true,
+          "label": "Gross profit",
+          "year": "own"
+        },
+        {
+          "key": "advertising_8521",
+          "code": "8521",
+          "codeAlone": true,
+          "label": "Advertising",
+          "year": "own"
+        },
+        {
+          "key": "meals_and_entertainment_8523",
+          "code": "8523",
+          "codeAlone": true,
+          "label": "Meals and entertainment",
+          "year": "own"
+        },
+        {
+          "key": "bad_debts_8590",
+          "code": "8590",
+          "codeAlone": true,
+          "label": "Bad debts",
+          "year": "own"
+        },
+        {
+          "key": "insurance_8690",
+          "code": "8690",
+          "codeAlone": true,
+          "label": "Insurance",
+          "year": "own"
+        },
+        {
+          "key": "interest_and_bank_charges_8710",
+          "code": "8710",
+          "codeAlone": true,
+          "label": "Interest and bank charges",
+          "year": "own"
+        },
+        {
+          "key": "business_taxes_licences_memberships_8760",
+          "code": "8760",
+          "codeAlone": true,
+          "label": "Business taxes, licences and memberships",
+          "year": "own"
+        },
+        {
+          "key": "office_expenses_8810",
+          "code": "8810",
+          "codeAlone": true,
+          "label": "Office expenses",
+          "year": "own"
+        },
+        {
+          "key": "office_stationery_and_supplies_8811",
+          "code": "8811",
+          "codeAlone": true,
+          "label": "Office stationery and supplies",
+          "year": "own"
+        },
+        {
+          "key": "professional_fees_8860",
+          "code": "8860",
+          "codeAlone": true,
+          "label": "Professional fees",
+          "year": "own"
+        },
+        {
+          "key": "management_and_administration_fees_8871",
+          "code": "8871",
+          "codeAlone": true,
+          "label": "Management and administration fees",
+          "year": "own"
+        },
+        {
+          "key": "rent_8910",
+          "code": "8910",
+          "codeAlone": true,
+          "label": "Rent",
+          "year": "own"
+        },
+        {
+          "key": "repairs_and_maintenance_8960",
+          "code": "8960",
+          "codeAlone": true,
+          "label": "Repairs and maintenance",
+          "year": "own"
+        },
+        {
+          "key": "salaries_wages_and_benefits_9060",
+          "code": "9060",
+          "codeAlone": true,
+          "label": "Salaries, wages and benefits",
+          "year": "own"
+        },
+        {
+          "key": "property_taxes_9180",
+          "code": "9180",
+          "codeAlone": true,
+          "label": "Property taxes",
+          "year": "own"
+        },
+        {
+          "key": "travel_expenses_9200",
+          "code": "9200",
+          "codeAlone": true,
+          "label": "Travel expenses",
+          "year": "own"
+        },
+        {
+          "key": "utilities_9220",
+          "code": "9220",
+          "codeAlone": true,
+          "label": "Utilities",
+          "year": "own"
+        },
+        {
+          "key": "fuel_costs_9224",
+          "code": "9224",
+          "codeAlone": true,
+          "label": "Fuel costs",
+          "year": "own"
+        },
+        {
+          "key": "delivery_freight_and_express_9275",
+          "code": "9275",
+          "codeAlone": true,
+          "label": "Delivery, freight and express",
+          "year": "own"
+        },
+        {
+          "key": "motor_vehicle_expenses_9281",
+          "code": "9281",
+          "codeAlone": true,
+          "label": "Motor vehicle expenses",
+          "year": "own"
+        },
+        {
+          "key": "capital_cost_allowance_9936",
+          "code": "9936",
+          "codeAlone": true,
+          "label": "Capital cost allowance",
+          "year": "own"
+        },
+        {
+          "key": "other_expenses_9270",
+          "code": "9270",
+          "codeAlone": true,
+          "label": "Other expenses",
+          "year": "own"
+        },
+        {
+          "key": "total_expenses_9368",
+          "code": "9368",
+          "codeAlone": true,
+          "label": "Total expenses",
+          "year": "own"
+        },
+        {
+          "key": "net_income_before_adjustments_9369",
+          "code": "9369",
+          "codeAlone": true,
+          "label": "Net income (loss) before adjustments",
+          "year": "own"
+        },
+        {
+          "key": "business_use_of_home_expenses_9945",
+          "code": "9945",
+          "codeAlone": true,
+          "label": "Business-use-of-home expenses",
+          "year": "own"
+        },
+        {
+          "key": "net_income_9946",
+          "code": "9946",
+          "codeAlone": true,
+          "label": "Net income (loss)",
+          "also": [
+            "Your net income (loss)"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "home_expenses_carried_forward_from_last_year",
+          "label": "Operating expenses carried forward from previous year",
+          "also": [
+            "Operating expenses carried forward from the previous year",
+            "Amount carried forward from previous year",
+            "Amount carried forward from the previous year"
+          ],
+          "year": "own"
+        },
+        {
+          "key": "home_expenses_to_carry_forward",
+          "label": "Business-use-of-home expenses available to carry forward",
+          "also": [
+            "Expenses available to carry forward",
+            "Operating expenses available to carry forward",
+            "Available to carry forward"
+          ],
+          "year": "own"
+        }
+      ],
+      "codeWord": "Line",
+      "codePrinted": true
+    }
+  ]
+}

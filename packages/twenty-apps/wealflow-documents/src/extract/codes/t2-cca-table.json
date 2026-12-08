@@ -1,0 +1,24 @@
+{
+  "source": "CRA's T2 SCH 8 E (24), Capital Cost Allowance (CCA), 2021 and later tax years, Part 2: each column's printed code and heading",
+  "schedule": "8",
+  "classColumn": { "code": "200", "name": "Class number" },
+  "columns": [
+    { "code": "201", "kind": "money", "name": "Undepreciated capital cost (UCC) at the beginning of the year" },
+    { "code": "203", "kind": "money", "name": "Cost of acquisitions during the year" },
+    { "code": "232", "kind": "money", "name": "Cost of acquisitions from column 3 that are designated immediate expensing property (DIEP)" },
+    { "code": "205", "kind": "money", "name": "Adjustments and transfers" },
+    { "code": "221", "kind": "money", "name": "Amount from column 5 that is assistance received or receivable during the year for a property, subsequent to its disposition" },
+    { "code": "222", "kind": "money", "name": "Amount from column 5 that is repaid during the year for a property, subsequent to its disposition" },
+    { "code": "207", "kind": "money", "name": "Proceeds of dispositions" },
+    { "code": "234", "kind": "money", "name": "Proceeds of dispositions of the DIEP" },
+    { "code": "236", "kind": "money", "name": "UCC of the DIEP" },
+    { "code": "238", "kind": "money", "name": "Immediate expensing" },
+    { "code": "225", "kind": "money", "name": "Cost of acquisitions from column 13 that are accelerated investment incentive properties (AIIP) or properties included in Classes 54 to 56" },
+    { "code": "224", "kind": "money", "name": "UCC adjustment for property acquired during the year other than AIIP and property included in Classes 54 to 56" },
+    { "code": "212", "kind": "rate", "name": "CCA rate %" },
+    { "code": "213", "kind": "money", "name": "Recapture of CCA" },
+    { "code": "215", "kind": "money", "name": "Terminal loss" },
+    { "code": "217", "kind": "money", "name": "CCA" },
+    { "code": "220", "kind": "money", "name": "UCC at the end of the year" }
+  ]
+}

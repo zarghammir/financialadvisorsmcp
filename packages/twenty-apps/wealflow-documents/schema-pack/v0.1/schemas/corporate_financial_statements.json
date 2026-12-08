@@ -1,0 +1,318 @@
+{
+  "schema_id": "wealflow.corporate_financial_statements.v0.1",
+  "status": "draft_v0.1",
+  "scope": "Draft field recognition specification; not a completeness guarantee or certified extraction answer key",
+  "identity_signals": [
+    "Financial Statements",
+    "Balance Sheet",
+    "Statement of Retained Earnings",
+    "Statement of Profit and Loss"
+  ],
+  "segmentation": [
+    "5-page sample includes cover, table of contents, balance sheet, retained earnings, profit and loss.",
+    "Treat sections and comparative year headers as local context; do not borrow GIFI codes unless independently supplied in same source."
+  ],
+  "fields": [
+    {
+      "id": "fs.assets.cash",
+      "label": "Cash and deposits",
+      "type": "money",
+      "semantic": "corporate.assets.cash",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.assets.tax_receivable",
+      "label": "Taxes receivable",
+      "type": "money",
+      "semantic": "corporate.assets.tax_receivable",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.assets.long_term_investments",
+      "label": "Long-term investments",
+      "type": "money",
+      "semantic": "corporate.assets.long_term_investments",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.assets.total",
+      "label": "Total assets",
+      "type": "money",
+      "semantic": "corporate.assets.total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.liabilities.accounts_payable",
+      "label": "Accounts payable and accrued liabilities",
+      "type": "money",
+      "semantic": "corporate.liabilities.accounts_payable",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.liabilities.credit_card_loans",
+      "label": "Credit card loans",
+      "type": "money",
+      "semantic": "corporate.liabilities.credit_card_loans",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.liabilities.tax_payable",
+      "label": "Income taxes payable",
+      "type": "money",
+      "semantic": "corporate.liabilities.taxes_payable",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.liabilities.total",
+      "label": "Total liabilities",
+      "type": "money",
+      "semantic": "corporate.liabilities.total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.equity.common",
+      "label": "Common shares",
+      "type": "money",
+      "semantic": "corporate.equity.common_shares",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.equity.retained",
+      "label": "Retained earnings",
+      "type": "money",
+      "semantic": "corporate.equity.retained_earnings",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.equity.total",
+      "label": "Total shareholder equity",
+      "type": "money",
+      "semantic": "corporate.equity.total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.revenue.sales",
+      "label": "Sales of goods and services",
+      "type": "money",
+      "semantic": "corporate.revenue.sales",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.revenue.total",
+      "label": "Total revenue",
+      "type": "money",
+      "semantic": "corporate.revenue.total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.cost.sales",
+      "label": "Cost of sales",
+      "type": "money",
+      "semantic": "corporate.costs.sales_total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.profit.gross",
+      "label": "Gross profit",
+      "type": "money",
+      "semantic": "corporate.profit.gross",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.expenses.total",
+      "label": "Total operating expenses",
+      "type": "money",
+      "semantic": "corporate.expenses.operating_total",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.profit.before_tax",
+      "label": "Net income before income taxes",
+      "type": "money",
+      "semantic": "corporate.profit.before_tax",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.tax.current",
+      "label": "Current income taxes",
+      "type": "money",
+      "semantic": "corporate.tax.accounting_current_tax",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.profit.after_tax",
+      "label": "Net income for the year",
+      "type": "money",
+      "semantic": "corporate.profit.after_tax",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.retained.open",
+      "label": "Retained earnings beginning balance",
+      "type": "money",
+      "semantic": "corporate.equity.retained_earnings_open",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.retained.close",
+      "label": "Retained earnings ending balance",
+      "type": "money",
+      "semantic": "corporate.equity.retained_earnings_close",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.retained.dividends",
+      "label": "Dividends declared",
+      "type": "money",
+      "semantic": "corporate.dividends.declared",
+      "scope": "Balance sheet / retained earnings / profit and loss",
+      "locate": "Table section heading + row label + year-column header; no GIFI number required",
+      "validation": "Map synonyms to financial semantic but retain original label",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.preparation.assurance",
+      "label": "Compilation/review/audit status",
+      "type": "enum",
+      "scope": "Cover/report",
+      "locate": "Label such as unaudited / compiled from management information; do not infer audited",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.preparation.date",
+      "label": "Statement date",
+      "type": "date",
+      "scope": "Cover/report",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.preparation.preparer",
+      "label": "Preparer or firm",
+      "type": "entity_name",
+      "scope": "Cover/report",
+      "condition": "if_present",
+      "repeatable": false
+    },
+    {
+      "id": "fs.row.other",
+      "label": "Additional labeled row",
+      "type": "table_row",
+      "scope": "Any financial statement",
+      "condition": "if_present",
+      "repeatable": true
+    }
+  ],
+  "extraction_rules": [
+    "First classify document and per-page subdocument/section; do not assume fixed page numbers or page count.",
+    "Prefer native PDF text and word bounding boxes; for pages lacking extractable text, route to OCR plus layout reconstruction. Use page images/form widgets for checkbox state.",
+    "A field match requires document family, section or form ID, code or anchored label, correct row and column, and evidence coordinates; code-alone is insufficient.",
+    "Keep values by document, issuer/entity, tax year or as-of date, currency, and source. Prior-year comparative records are comparative facts, not independent filings.",
+    "Preserve blank, explicit_zero, absent, not_applicable, unreadable, ambiguous, and pending_review as distinct statuses. Do not equate empty with zero.",
+    "Treat negative numbers in parentheses as negatives unless the document defines the notation differently. Do not infer currency without evidence/default justified by issuer.",
+    "Never allow validation to overwrite observed numbers. Failed calculations become discrepancies for review.",
+    "Return source page, bounding box or evidence span, exact field label, raw text, normalized value, unit, provenance and confidence status for each fact.",
+    "Separate extracted facts from advisor semantic mapping; no unverified fact may become an approved profile value.",
+    "Mask SIN and sensitive IDs in logs/prompts/search. Restrict source documents and results by client permissions; keep client identifiers out of test fixtures.",
+    "Each statement has a standalone provenance category: prepared_financial_statements; do not automatically overwrite filed T2 GIFI even if values agree.",
+    "Negative brackets and em dash: bracket means negative, dash is not reported/blank without policy-appropriate explicit classification.",
+    "Retain reported subtotals exactly even when they do not balance."
+  ],
+  "validations": [
+    "Assets = liabilities + equity, per year; if mismatch flag but preserve source amounts",
+    "Opening retained earnings + net income + signed dividends = closing retained earnings (only when all components known)",
+    "Revenue minus costs and operating expenses = pre-tax profit when line definitions permit"
+  ],
+  "search_questions": [
+    "Show corporation financial statements by year",
+    "How much debt and cash did the company have?",
+    "What did the preparer report as retained earnings?"
+  ],
+  "fallback": "Discover additional populated rows dynamically; retain unknown code/label/value/type/section/source and send mappings for review; do not fabricate field meaning."
+}

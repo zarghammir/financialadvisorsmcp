@@ -1,0 +1,10 @@
+# Triage of the one scanner finding in the public tree (2026-12-07).
+# t1-page-kinds.json: 14 lines like `"year": "own"` score as "high entropy". They are JSON labels, not keys.
+title = "WealFlow public tree"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+paths = ['''packages/twenty-apps/wealflow-documents/src/extract/codes/t1-page-kinds\.json''']

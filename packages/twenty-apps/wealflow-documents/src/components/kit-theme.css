@@ -1,0 +1,6 @@
+/* The kit draws placeholder words in its light text colour, under the 4.5:1 contrast floor.
+   Only inside KitTheme's wrapper, so Twenty's own fields are never reached. */
+[data-kit-theme] input[class]::placeholder,
+[data-kit-theme] textarea[class]::placeholder {
+  color: var(--t-font-color-secondary);
+}

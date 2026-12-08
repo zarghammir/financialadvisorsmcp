@@ -1,0 +1,26 @@
+{
+  "_note": "Shape only, written by hand for #522 from Mistral's chat completions reply: the made-up T2 Schedule 50 in src/extract/__tests__/synthetic-t2.ts, no real person, no real SIN. Not a recording of a paid call.",
+  "method": "POST",
+  "status": 200,
+  "body": {
+    "id": "synthetic-chat-reply",
+    "object": "chat.completion",
+    "created": 1762862400,
+    "model": "mistral-small-latest",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"legal_name\":{\"raw_text\":\"Maple Test Holdings Inc.\",\"word_ids\":[\"w6\",\"w7\",\"w8\",\"w9\"],\"confidence\":0.95},\"business_number\":{\"raw_text\":\"123456782RC0001\",\"word_ids\":[\"w12\"],\"confidence\":0.95},\"tax_year_end\":{\"raw_text\":\"2024-12-31\",\"word_ids\":[\"w15\"],\"confidence\":0.95},\"parties\":[{\"raw_name\":{\"raw_text\":\"Avery Testcase\",\"word_ids\":[\"w26\",\"w27\"]},\"share_pct\":{\"raw_text\":\"60.000\",\"word_ids\":[\"w29\"]},\"share_class\":\"common\",\"business_number\":{\"raw_text\":\"\",\"word_ids\":[]},\"confidence\":0.9},{\"raw_name\":{\"raw_text\":\"Avery Testcase\",\"word_ids\":[\"w26\",\"w27\"]},\"share_pct\":{\"raw_text\":\"25.000\",\"word_ids\":[\"w30\"]},\"share_class\":\"preferred\",\"business_number\":{\"raw_text\":\"\",\"word_ids\":[]},\"confidence\":0.9},{\"raw_name\":{\"raw_text\":\"Birch Test Corp.\",\"word_ids\":[\"w32\",\"w33\",\"w34\"]},\"share_pct\":{\"raw_text\":\"40.000\",\"word_ids\":[\"w36\"]},\"share_class\":\"common\",\"business_number\":{\"raw_text\":\"987654321RC0001\",\"word_ids\":[\"w35\"]},\"confidence\":0.9},{\"raw_name\":{\"raw_text\":\"Cedar Sample\",\"word_ids\":[\"w38\",\"w39\"]},\"share_pct\":{\"raw_text\":\"75.000\",\"word_ids\":[\"w41\"]},\"share_class\":\"preferred\",\"business_number\":{\"raw_text\":\"NR\",\"word_ids\":[\"w40\"]},\"confidence\":0.9},{\"raw_name\":{\"raw_text\":\"Dogwood Example\",\"word_ids\":[\"w49\",\"w50\"]},\"share_pct\":{\"raw_text\":\"\",\"word_ids\":[]},\"share_class\":\"\",\"business_number\":{\"raw_text\":\"\",\"word_ids\":[]},\"confidence\":0.9}]}"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1400,
+      "completion_tokens": 1300,
+      "total_tokens": 2700
+    }
+  }
+}

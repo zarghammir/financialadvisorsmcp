@@ -1,0 +1,61 @@
+{
+  "source": "#1049: the figures a person's or a company's page shows, read from facts already stored. One entry a document family; to show a new family, add an entry, nothing else. subject: the page it shows on (person or company). field: the stored fact name, exactly. fieldStart: a T1 line's stored name up to its code; the line's own name may follow after an underscore, and a value another page prints (\".on_\") never counts. label: the printed return's wording, or for statements the plain meaning, since every accountant labels rows differently. line: the printed line code, or null.",
+  "families": [
+    {
+      "family": "T1",
+      "subject": "person",
+      "title": "T1 returns",
+      "figures": [
+        { "label": "Total income", "line": "15000", "fieldStart": "t1.line_15000" },
+        { "label": "Net income", "line": "23600", "fieldStart": "t1.line_23600" },
+        { "label": "Taxable income", "line": "26000", "fieldStart": "t1.line_26000" },
+        { "label": "Refund", "line": "48400", "fieldStart": "t1.line_48400" },
+        { "label": "Balance owing", "line": "48500", "fieldStart": "t1.line_48500" }
+      ]
+    },
+    {
+      "family": "NOA",
+      "subject": "person",
+      "title": "Notices of assessment",
+      "figures": [
+        { "label": "Total income", "line": "15000", "field": "noa.total_income" },
+        { "label": "Net income", "line": "23600", "field": "noa.net_income" },
+        { "label": "Taxable income", "line": "26000", "field": "noa.taxable_income" },
+        { "label": "Refund", "line": null, "field": "noa.refund" },
+        { "label": "RRSP deduction limit", "line": null, "field": "noa.rrsp_deduction_limit" }
+      ]
+    },
+    {
+      "family": "CORPORATE_FINANCIALS",
+      "subject": "company",
+      "title": "Financial statements",
+      "figures": [
+        { "label": "Revenue", "line": null, "field": "financial_statements.revenue" },
+        { "label": "Income before income taxes", "line": null, "field": "financial_statements.income_before_tax" },
+        { "label": "Income taxes", "line": null, "field": "financial_statements.income_taxes" },
+        { "label": "Net income", "line": null, "field": "financial_statements.net_income" },
+        { "label": "Dividends", "line": null, "field": "financial_statements.dividends" },
+        { "label": "Cash", "line": null, "field": "financial_statements.cash" },
+        { "label": "Total current assets", "line": null, "field": "financial_statements.total_current_assets" },
+        { "label": "Total assets", "line": null, "field": "financial_statements.total_assets" },
+        { "label": "Total current liabilities", "line": null, "field": "financial_statements.total_current_liabilities" },
+        { "label": "Total liabilities", "line": null, "field": "financial_statements.total_liabilities" },
+        { "label": "Share capital", "line": null, "field": "financial_statements.share_capital" },
+        { "label": "Retained earnings", "line": null, "field": "financial_statements.retained_earnings" },
+        { "label": "Total equity", "line": null, "field": "financial_statements.total_equity" },
+        { "label": "Total liabilities and equity", "line": null, "field": "financial_statements.total_liabilities_and_equity" }
+      ]
+    },
+    {
+      "family": "T2",
+      "subject": "company",
+      "title": "T2 returns",
+      "figures": [
+        { "label": "Net income or loss for income tax purposes", "line": "300", "field": "t2_schedule_50.t2_line_300" },
+        { "label": "Taxable income", "line": "360", "field": "t2_schedule_50.t2_line_360" },
+        { "label": "Part 1 tax payable minus investment tax credit refund", "line": "700", "field": "t2_schedule_50.t2_line_700" },
+        { "label": "Total tax payable", "line": "770", "field": "t2_schedule_50.t2_line_770" }
+      ]
+    }
+  ]
+}

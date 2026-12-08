@@ -1,0 +1,44 @@
+{
+  "name": "wealflow-documents",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "node": "^24.5.0",
+    "npm": "please-use-yarn",
+    "yarn": ">=4.0.2",
+    "twenty": ">=2.24.0"
+  },
+  "keywords": [
+    "twenty-app"
+  ],
+  "packageManager": "yarn@4.18.1",
+  "scripts": {
+    "twenty": "twenty",
+    "lint": "oxlint -c .oxlintrc.json .",
+    "test": "node --test 'src/**/*.test.ts'",
+    "lint:fix": "oxlint --fix -c .oxlintrc.json ."
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.8.69",
+    "uuid": "^13.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.7.2",
+    "@types/react": "^19.0.0",
+    "oxlint": "^0.16.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "twenty-client-sdk": "2.57.0",
+    "twenty-sdk": "2.57.0",
+    "twenty-ui": "2.57.0",
+    "typescript": "^5.9.3"
+  },
+  "resolutions": {
+    "pdfjs-dist/canvas": "link:./vendor/no-canvas"
+  },
+  "frontComponentSharedDependencies": [
+    "react",
+    "react-dom/client"
+  ]
+}

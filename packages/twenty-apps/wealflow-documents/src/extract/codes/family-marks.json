@@ -1,0 +1,71 @@
+{
+  "source": "#1040 (PM, 19 Nov): where each CRA form prints its own name, checked on CRA's own PDFs (brief 2026-11-19, knowing the file type, section 4). Each pattern is matched on one printed line of its band, the line's words folded (no case, no accents) and joined by single spaces; \\s* between the pieces lets OCR split or join them. The French T2 title counts only with T2 on its line (Revenu Quebec's CO-17 shares the words); the French notice title and T451 are not split (CR-1 on #1041). firstPage: always (the mark is only printed on the form's first page), never, or with-page-1 (the same band also prints pageOne). A with-page-1 mark is a numbered form code: pagePlace reads its \"Page k of n\", which places a refused page between its neighbours. sortsAlone false: the family's marks only show a second document; a T1 is sorted by its package rules (#927, #977), which hold a file that may be two returns. To add a family or a mark, add an entry. language (#1044, foot marks only): the form code with its E or F and its \"(yy)\"; group 1 is the letter, e for an English form, f for a French one. A page whose foot prints an English code reads its amounts as English (comma thousands), unless the document prints a decimal comma.",
+  "pageOne": "(?:^|[^\\p{L}\\p{N}])page\\s*1\\s*(?:of|de)\\s*\\d",
+  "pagePlace": "(?:^|[^\\p{L}\\p{N}])page\\s*(\\d{1,2})\\s*(?:of|de)\\s*(\\d{1,2})(?![\\p{N}])",
+  "families": [
+    {
+      "family": "T2",
+      "sortsAlone": true,
+      "marks": [
+        {
+          "mark": "the T2 form code",
+          "band": "foot",
+          "pattern": "(?:^|[^\\p{L}\\p{N}])t\\s*2\\s*[ef]\\s*[(\\[{]\\s*\\d\\s*\\d",
+          "firstPage": "with-page-1",
+          "language": "(?:^|[^\\p{L}\\p{N}])t\\s*2\\s*([ef])\\s*[(\\[{]\\s*\\d\\s*\\d"
+        },
+        {
+          "mark": "a T2 schedule's form code",
+          "band": "foot",
+          "pattern": "(?:^|[^\\p{L}\\p{N}])t\\s*2\\s*s\\s*c\\s*h\\s*\\d(?:\\s*\\d){0,2}\\s*(?:[ef](?=\\s|[(\\[{]|$)|[(\\[{]\\s*\\d\\s*\\d)",
+          "firstPage": "never",
+          "language": "(?:^|[^\\p{L}\\p{N}])t\\s*2\\s*s\\s*c\\s*h\\s*\\d(?:\\s*\\d){0,2}\\s*([ef])\\s*[(\\[{]\\s*\\d\\s*\\d"
+        },
+        {
+          "mark": "the T2 return's title",
+          "band": "title",
+          "pattern": "^(?:(?:t\\s*2\\s+)?corporation\\s+income\\s+tax\\s+return|t\\s*2\\s+declaration\\s+de\\s+revenus\\s+des\\s+societes|declaration\\s+de\\s+revenus\\s+des\\s+societes\\s+t\\s*2(?![\\p{L}\\p{N}]))",
+          "firstPage": "always"
+        }
+      ]
+    },
+    {
+      "family": "T1",
+      "sortsAlone": false,
+      "marks": [
+        {
+          "mark": "the T1 return's form code",
+          "band": "foot",
+          "pattern": "(?:^|[^\\p{L}\\p{N}])5\\s*0\\s*\\d\\s*\\d\\s*-\\s*r(?:\\s*[ef])?\\s*(?:[(\\[{]|$)",
+          "firstPage": "with-page-1",
+          "language": "(?:^|[^\\p{L}\\p{N}])5\\s*0\\s*\\d\\s*\\d\\s*-\\s*r\\s*([ef])\\s*[(\\[{]\\s*\\d\\s*\\d"
+        }
+      ]
+    },
+    {
+      "family": "NOA",
+      "sortsAlone": true,
+      "marks": [
+        {
+          "mark": "the notice's title",
+          "band": "title",
+          "pattern": "^notice\\s+of\\s+(?:re)?assessment",
+          "firstPage": "always"
+        },
+        {
+          "mark": "the notice's French title",
+          "band": "title",
+          "pattern": "^avis\\s+de\\s+(?:nouvelle\\s+)?cotisation",
+          "firstPage": "never"
+        },
+        {
+          "mark": "the notice's form code",
+          "band": "foot",
+          "pattern": "(?:^|[^\\p{L}\\p{N}])t451(?![\\p{N}])",
+          "firstPage": "never",
+          "language": "(?:^|[^\\p{L}\\p{N}])t451\\s*([ef])\\s*[(\\[{]\\s*\\d\\s*\\d"
+        }
+      ]
+    }
+  ]
+}

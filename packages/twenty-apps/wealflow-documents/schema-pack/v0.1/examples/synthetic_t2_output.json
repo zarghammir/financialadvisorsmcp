@@ -1,0 +1,59 @@
+{
+  "schema_version": "0.1",
+  "document": {
+    "document_id": "synthetic-t2-001",
+    "document_type": "t2",
+    "processing_status": "classified",
+    "tax_year": 2025,
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "as_of_date": null,
+    "schema_id": "wealflow.t2.v0.1",
+    "subdocuments": [
+      {
+        "kind": "Schedule 100",
+        "page_from": 1,
+        "page_to": 1,
+        "title": "Balance Sheet Information",
+        "classification_confidence": 0.99
+      }
+    ]
+  },
+  "facts": [
+    {
+      "fact_id": "synthetic-fact-1",
+      "field_id": "t2.gifi.1000",
+      "field_code": "1000",
+      "field_label": "Cash and deposits",
+      "section_id": "Schedule 100",
+      "type": "money",
+      "value_state": "present",
+      "raw_value": "123,456",
+      "normalized_value": 123456,
+      "currency": "CAD",
+      "tax_year": 2025,
+      "period_start": null,
+      "period_end": "2025-03-31",
+      "column_role": "current",
+      "source_kind": "supporting_schedule",
+      "verification_state": "machine_extracted",
+      "confidence": 0.97,
+      "source": {
+        "page": 1,
+        "evidence_text": "Cash and deposits 1000 123,456",
+        "bbox": [
+          35,
+          100,
+          480,
+          123
+        ],
+        "word_ids": [],
+        "subdocument_kind": "Schedule 100"
+      },
+      "semantic_path": "corporate.assets.cash",
+      "linked_entity_id": null,
+      "repeat_index": null
+    }
+  ],
+  "issues": []
+}

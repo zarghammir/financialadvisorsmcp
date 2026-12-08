@@ -1,0 +1,341 @@
+import { defineObject, FieldType, NumberDataType } from 'twenty-sdk/define';
+
+import { FACT_SUBJECTS } from '../fact-owner/fact-subject.ts';
+import { VALUE_YEAR_BASES } from '../fact-year/value-year.ts';
+
+const ExtractedFactStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  EDITED: 'EDITED',
+} as const;
+
+export const EXTRACTED_FACT_UNIVERSAL_IDENTIFIER =
+  'b511a003-7f3a-4c2d-8e1f-511000000003';
+
+export const EXTRACTED_FACT_FIELD_NAME_FIELD_ID =
+  'b511d001-7f3a-4c2d-8e1f-511000000301';
+
+export default defineObject({
+  universalIdentifier: EXTRACTED_FACT_UNIVERSAL_IDENTIFIER,
+  nameSingular: 'extractedFact',
+  namePlural: 'extractedFacts',
+  labelSingular: 'Extracted fact',
+  labelPlural: 'Extracted facts',
+  description:
+    'One value pulled from a document; original and edited values stay separate.',
+  icon: 'IconListCheck',
+  // Out of the top-bar search: its label is an inner field name (t1.line_15000), so a search for
+  // "t1" or a line number would fill the results with facts. Facts are found from their document.
+  // The search leaves out an object that isn't searchable; its label field stays searchable below.
+  isSearchable: false,
+  labelIdentifierFieldMetadataUniversalIdentifier:
+    EXTRACTED_FACT_FIELD_NAME_FIELD_ID,
+  fields: [
+    { universalIdentifier: 'ab22f354-c576-455c-b77f-a3c096195498', type: FieldType.TEXT, name: 'fieldLabel', label: 'Printed field label', description: 'The label printed beside this form entry.', icon: 'IconTag', isNullable: true },
+    { universalIdentifier: '237e5cbe-3240-4e57-b827-663627d3d579', type: FieldType.TEXT, name: 'valueType', label: 'Value type', description: 'Text, money, date, number, or checkbox.', icon: 'IconTag', isNullable: true },
+    { universalIdentifier: '468ed777-2c6e-4cf2-b67b-894999fda56d', type: FieldType.TEXT, name: 'extractionState', label: 'Extraction state', description: 'Present, blank, checked, unchecked, or unreadable. Separate from review status.', icon: 'IconTag', isNullable: true },
+    { universalIdentifier: 'ec40a6d6-d9e5-4f75-9ef7-0964bfe4398c', type: FieldType.TEXT, name: 'sourceMethod', label: 'Extraction source', description: 'The parser that produced this field.', icon: 'IconTag', isNullable: true },
+
+    {
+      universalIdentifier: EXTRACTED_FACT_FIELD_NAME_FIELD_ID,
+      type: FieldType.TEXT,
+      name: 'fieldName',
+      label: 'Field name',
+      description: 'Schema fact name this row represents.',
+      icon: 'IconTag',
+      // Twenty refuses to take a label field out of search; unset, it would follow the object's flag
+      isSearchable: true,
+    },
+    {
+      universalIdentifier: 'b511d002-7f3a-4c2d-8e1f-511000000302',
+      type: FieldType.TEXT,
+      name: 'extractedValue',
+      label: 'Extracted value',
+      description: 'Value from extraction; never overwritten by edits.',
+      icon: 'IconScan',
+    },
+    {
+      universalIdentifier: 'b511d003-7f3a-4c2d-8e1f-511000000303',
+      type: FieldType.TEXT,
+      name: 'editedValue',
+      label: 'Edited value',
+      description: 'Human correction; leave empty until edited.',
+      icon: 'IconPencil',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d004-7f3a-4c2d-8e1f-511000000304',
+      type: FieldType.NUMBER,
+      name: 'pageNumber',
+      label: 'Page number',
+      description: 'Page where this value was found.',
+      icon: 'IconListNumbers',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d005-7f3a-4c2d-8e1f-511000000305',
+      type: FieldType.NUMBER,
+      name: 'boxX',
+      label: 'Box X',
+      description: 'Bounding box left coordinate.',
+      icon: 'IconLayout',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d006-7f3a-4c2d-8e1f-511000000306',
+      type: FieldType.NUMBER,
+      name: 'boxY',
+      label: 'Box Y',
+      description: 'Bounding box top coordinate.',
+      icon: 'IconLayout',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d007-7f3a-4c2d-8e1f-511000000307',
+      type: FieldType.NUMBER,
+      name: 'boxWidth',
+      label: 'Box width',
+      description: 'Bounding box width.',
+      icon: 'IconLayout',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d008-7f3a-4c2d-8e1f-511000000308',
+      type: FieldType.NUMBER,
+      name: 'boxHeight',
+      label: 'Box height',
+      description: 'Bounding box height.',
+      icon: 'IconLayout',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d009-7f3a-4c2d-8e1f-511000000309',
+      type: FieldType.NUMBER,
+      name: 'confidence',
+      label: 'Confidence',
+      description: 'Model confidence from 0 to 1.',
+      icon: 'IconGauge',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: 'b511d00a-7f3a-4c2d-8e1f-51100000030a',
+      type: FieldType.SELECT,
+      name: 'status',
+      label: 'Status',
+      description: 'Review state for this fact.',
+      icon: 'IconProgress',
+      defaultValue: `'${ExtractedFactStatus.PENDING}'`,
+      options: [
+        {
+          id: 'b511e001-7f3a-4c2d-8e1f-511000000401',
+          value: ExtractedFactStatus.PENDING,
+          label: 'Pending',
+          position: 0,
+          color: 'gray',
+        },
+        {
+          id: 'b511e002-7f3a-4c2d-8e1f-511000000402',
+          value: ExtractedFactStatus.APPROVED,
+          label: 'Approved',
+          position: 1,
+          color: 'green',
+        },
+        {
+          id: 'b511e003-7f3a-4c2d-8e1f-511000000403',
+          value: ExtractedFactStatus.REJECTED,
+          label: 'Rejected',
+          position: 2,
+          color: 'red',
+        },
+        {
+          id: 'b511e004-7f3a-4c2d-8e1f-511000000404',
+          value: ExtractedFactStatus.EDITED,
+          label: 'Edited',
+          position: 3,
+          color: 'orange',
+        },
+      ],
+    },
+    {
+      universalIdentifier: 'b511d00b-7f3a-4c2d-8e1f-51100000030b',
+      type: FieldType.TEXT,
+      name: 'schemaPackVersion',
+      label: 'Schema pack version',
+      description: 'Schema pack version used when this fact was extracted.',
+      icon: 'IconVersions',
+    },
+    {
+      universalIdentifier: 'b511d00c-7f3a-4c2d-8e1f-51100000030c',
+      type: FieldType.TEXT,
+      name: 'holdReason',
+      label: 'Hold reason',
+      description: 'Why review is blocked; empty when there is no hold.',
+      icon: 'IconHandStop',
+      isNullable: true,
+    },
+    // Set by the extractor. A party is numbered by partyIndex (Schedule 50 party N).
+    {
+      universalIdentifier: 'b619d001-7f3a-4c2d-8e1f-619000000301',
+      type: FieldType.SELECT,
+      name: 'subject',
+      label: 'Whose',
+      description: 'Whose value this is: the holder, spouse, a dependant, the company, or a numbered party.',
+      icon: 'IconUserQuestion',
+      isNullable: true,
+      options: [
+        {
+          id: 'b619e001-7f3a-4c2d-8e1f-619000000401',
+          value: FACT_SUBJECTS.HOLDER,
+          label: 'Holder',
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'b619e002-7f3a-4c2d-8e1f-619000000402',
+          value: FACT_SUBJECTS.SPOUSE,
+          label: 'Spouse',
+          position: 1,
+          color: 'purple',
+        },
+        {
+          id: 'b619e003-7f3a-4c2d-8e1f-619000000403',
+          value: FACT_SUBJECTS.DEPENDANT,
+          label: 'Dependant',
+          position: 2,
+          color: 'turquoise',
+        },
+        {
+          id: 'b619e004-7f3a-4c2d-8e1f-619000000404',
+          value: FACT_SUBJECTS.COMPANY,
+          label: 'Company',
+          position: 3,
+          color: 'green',
+        },
+        {
+          id: 'b619e005-7f3a-4c2d-8e1f-619000000405',
+          value: FACT_SUBJECTS.PARTY,
+          label: 'Party',
+          position: 4,
+          color: 'orange',
+        },
+      ],
+    },
+    {
+      universalIdentifier: 'b619d002-7f3a-4c2d-8e1f-619000000302',
+      type: FieldType.NUMBER,
+      name: 'partyIndex',
+      label: 'Party number',
+      description: 'Which party, from 1, when the value is about a party. Empty otherwise.',
+      icon: 'IconListNumbers',
+      isNullable: true,
+      // A whole number at the database: 1.5 is not a party.
+      universalSettings: { dataType: NumberDataType.INT, decimals: 0 },
+    },
+    // #1087: set by the extractor on a statement row; a refund line marked DR is a balance owing.
+    {
+      universalIdentifier: 'b1087d01-7f3a-4c2d-8e1f-108700000301',
+      type: FieldType.TEXT,
+      name: 'printedSide',
+      label: 'Printed side',
+      description: 'CR or DR as printed beside the amount. Empty when the row prints neither.',
+      icon: 'IconTag',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    // Set by the extractor (fileFactYears in src/fact-year); moved by the server when the tax year is corrected.
+    {
+      universalIdentifier: 'b620d001-7f3a-4c2d-8e1f-620000000301',
+      type: FieldType.NUMBER,
+      name: 'valueYear',
+      label: 'Year',
+      description: 'The tax year this value is filed under. Empty means no year, never the current year.',
+      icon: 'IconCalendar',
+      isNullable: true,
+      isUIEditable: false,
+      // Int in Twenty's metadata and API; the column is still a float, so src/fact-year writes only whole years.
+      universalSettings: { dataType: NumberDataType.INT, decimals: 0 },
+    },
+    {
+      universalIdentifier: 'b620d002-7f3a-4c2d-8e1f-620000000302',
+      type: FieldType.SELECT,
+      name: 'valueYearBasis',
+      label: 'Year from',
+      description: 'How the year was worked out, so a corrected tax year moves only the values that follow it.',
+      icon: 'IconCalendarStats',
+      isNullable: true,
+      isUIEditable: false,
+      options: [
+        {
+          id: 'b620e001-7f3a-4c2d-8e1f-620000000401',
+          value: VALUE_YEAR_BASES.DOCUMENT,
+          label: 'Document’s tax year',
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'b620e002-7f3a-4c2d-8e1f-620000000402',
+          value: VALUE_YEAR_BASES.NEXT_YEAR,
+          label: 'Year after',
+          position: 1,
+          color: 'green',
+        },
+        {
+          id: 'b620e003-7f3a-4c2d-8e1f-620000000403',
+          value: VALUE_YEAR_BASES.PRIOR_YEAR,
+          label: 'Year before',
+          position: 2,
+          color: 'orange',
+        },
+        {
+          id: 'b620e004-7f3a-4c2d-8e1f-620000000404',
+          value: VALUE_YEAR_BASES.OWN,
+          label: 'Printed with the value',
+          position: 3,
+          color: 'gray',
+        },
+      ],
+    },
+    // Written only by the server (src/review): people decide through the review route.
+    {
+      universalIdentifier: 'b530d001-7f3a-4c2d-8e1f-530000000301',
+      type: FieldType.TEXT,
+      name: 'rejectReason',
+      label: 'Reject reason',
+      description: 'Why the advisor rejected this value.',
+      icon: 'IconBan',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b530d002-7f3a-4c2d-8e1f-530000000302',
+      type: FieldType.DATE_TIME,
+      name: 'reviewedAt',
+      label: 'Reviewed at',
+      description: 'When the last decision was made, by the server clock.',
+      icon: 'IconClockCheck',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b530d003-7f3a-4c2d-8e1f-530000000303',
+      type: FieldType.NUMBER,
+      name: 'reviewRound',
+      label: 'Review round',
+      description: 'Goes up by one with each decision.',
+      icon: 'IconListNumbers',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: 'b530d004-7f3a-4c2d-8e1f-530000000304',
+      type: FieldType.TEXT,
+      name: 'reviewSeal',
+      label: 'Review seal',
+      description: 'Server check that the decision and its stamp were not changed.',
+      icon: 'IconShieldCheck',
+      isNullable: true,
+      isUIEditable: false,
+    },
+  ],
+});
