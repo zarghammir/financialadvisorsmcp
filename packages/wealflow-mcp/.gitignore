@@ -1,0 +1,3 @@
+# #1384: the demo bundle (npm run bundle:demo) and the state folder its start file keeps beside its code.
+/bundle-out/
+/state/
