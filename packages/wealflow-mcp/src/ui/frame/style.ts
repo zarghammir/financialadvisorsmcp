@@ -27,6 +27,7 @@ html, body { margin: 0; background: transparent; }
 body { color: var(--ink); font: 14px/1.5 var(--font); font-feature-settings: "tnum" 1; overflow-x: clip; }
 .app { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+.demo-note { padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--mute); }
 .bar svg { width: 16px; height: 16px; flex: none; color: var(--acc); }
 .head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; line-height: 1.3; }

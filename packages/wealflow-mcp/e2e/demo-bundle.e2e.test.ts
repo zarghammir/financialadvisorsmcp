@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path';
 import { closeAtEnd, endFileIfServerFails } from './server-exit.ts';
 import { ALLOWED_SOURCES, buildDemoBundle, ENTRY_POINT, mitLicence, PACKAGE_ROOT, serverFiles, unzipBytes } from '../scripts/bundle-demo.ts';
 import { PAGE_MIME_TYPE, UI_EXTENSION } from '../src/pages.ts';
+import { DEMO_NOTE } from '../src/ui/frame/shell.ts';
 import { TODAY_OPEN_TOOL, TODAY_PAGE_URI } from '../src/ui/pages/today.ts';
 import { MATCH_LOAD_TOOL, MATCH_OPEN_TOOL } from '../src/ui/pages/match.ts';
 
@@ -95,6 +96,7 @@ test('the unpacked bundle starts with no environment from an empty folder, lists
     const page = (await server.request('resources/read', { uri: TODAY_PAGE_URI })).result;
     assert.equal(page.contents[0].mimeType, PAGE_MIME_TYPE);
     assert.ok(page.contents[0].text.includes('<html'), 'the page itself is in the bundle');
+    assert.ok(page.contents[0].text.includes(DEMO_NOTE), '#1389: the bundle page says the family is made up');
     const today = await server.call(TODAY_OPEN_TOOL);
     const { wealflowPageToken: _key, ...counts } = today.structuredContent;
     assert.deepEqual(counts, DEMO_TODAY);
@@ -197,7 +199,11 @@ test('the manifest and the install page: the shown name, one sentence, no server
   const longRun = new RegExp(`\\d{${3 * 3}}`);
   assert.doesNotMatch(manifestText, longRun);
   assert.doesNotMatch(page, longRun);
-  assert.equal(manifest.display_name, 'WealFlow demo');
+  // #1389: the shown name changed; the id stays, so an installed copy updates in place
+  assert.equal(manifest.display_name, 'Financial Advisor MCP (demo)');
+  assert.equal(manifest.name, 'wealflow-demo');
+  assert.equal(manifest.version, '0.1.1');
+  assert.match(page, /Claude shows "Financial Advisor MCP \(demo\)"/);
   assert.equal((manifest.description as string).split(/[.!?](\s|$)/).filter((part) => part.trim() !== '').length, 1, 'one sentence');
   assert.doesNotMatch(manifestText, /https?:|localhost|127\.0\.0\.1/, 'no server address');
   assert.doesNotMatch(page, /https?:|localhost|127\.0\.0\.1/, 'no server address');
@@ -206,6 +212,7 @@ test('the manifest and the install page: the shown name, one sentence, no server
   assert.equal(manifest.license, 'MIT', 'the manifest says MIT');
   assert.equal(rootPackage.license, 'MIT', 'the bundle package.json says MIT');
   assert.equal(rootPackage.private, true);
+  assert.equal(rootPackage.version, '0.1.1', 'the bundle package.json carries the bundle version');
   const licence = zip.get('LICENSE')?.toString('utf8') ?? '';
   assert.match(licence, /^MIT License\n/, 'the bundle carries the MIT licence text');
   assert.match(licence, /Permission is hereby granted, free of charge/);

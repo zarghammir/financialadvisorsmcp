@@ -10,7 +10,7 @@ Tested on a Mac (double-click the file, then **Install**). Windows is not yet te
 1. Make the file `wealflow-demo.mcpb` (see "Making the file" below), or get it from the WealFlow team, and save it anywhere, for example Downloads.
 2. Open Claude Desktop. Use the newest version (Claude menu, then Check for Updates).
 3. Double-click `wealflow-demo.mcpb`. If Claude does not open it, go to Settings, then Extensions, and drag the file onto that window.
-4. Claude shows "WealFlow demo". Press **Install**.
+4. Claude shows "Financial Advisor MCP (demo)". Press **Install**. The pages it shows in the chat are titled WealFlow: that is the same demo.
 5. Start a new chat and type: **What needs me today?**
 
 Claude answers with the made-up family's work for today, on a WealFlow page in the chat.
@@ -18,7 +18,7 @@ Claude answers with the made-up family's work for today, on a WealFlow page in t
 ## Remove it
 
 1. In Claude Desktop, go to Settings, then Extensions.
-2. Choose **WealFlow demo** and press **Uninstall** (or turn it off to keep it for later).
+2. Choose **Financial Advisor MCP (demo)** and press **Uninstall** (or turn it off to keep it for later).
 
 Removing it deletes everything the demo kept. Nothing else on your computer changes.
 

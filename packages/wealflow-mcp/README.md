@@ -2,7 +2,7 @@
 
 A zero-dependency local MCP server (stdio, JSON-RPC 2.0, newline-delimited) for WealFlow.
 It runs on the advisor's own machine from source with Node 24 or newer (type stripping; CI runs Node 24). No npm install.
-The Claude Desktop demo extension is separate: Claude Desktop runs it, and its manifest asks for Node 22 or newer
+The Claude Desktop demo extension ("Financial Advisor MCP (demo)" in Claude Desktop) is separate: Claude Desktop runs it, and its manifest asks for Node 22 or newer
 (`docs/install-demo.md`). Making that file with `npm run bundle:demo` needs Node 24 or newer, like the server.
 
 ## Run

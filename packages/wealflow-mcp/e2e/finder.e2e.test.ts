@@ -426,11 +426,11 @@ const picksAll = async (from: ClientSource, asked: string, ns: number[]) => {
 };
 
 test('#1348 review, round 5: a name with an \'s is read with it and without it; only the one whole-name match opens', async () => {
-  const horton = person(40, 'Tim', 'Horton');
-  // the person Tim Horton and the company Tim Horton's Ltd: both are the whole name, so the advisor picks, the person
+  const morton = person(40, 'Dan', 'Morton');
+  // the person Dan Morton and the company Dan Morton's Ltd: both are the whole name, so the advisor picks, the person
   // listed beside the company; every apostrophe alike
-  for (const stored of ["Tim Horton's Ltd", 'Tim Horton’s Ltd', 'Tim Hortonʼs Ltd', 'Tim Horton＇s Ltd']) {
-    for (const asked of ["Tim Horton's", 'Tim Horton’s', 'Tim Horton‘s', "TIM HORTON'S", 'Tim Hortonʼs']) await picksAll(sourceOf([horton], [company(41, stored)]), asked, [40, 41]);
+  for (const stored of ["Dan Morton's Ltd", 'Dan Morton’s Ltd', 'Dan Mortonʼs Ltd', 'Dan Morton＇s Ltd']) {
+    for (const asked of ["Dan Morton's", 'Dan Morton’s', 'Dan Morton‘s', "DAN MORTON'S", 'Dan Mortonʼs']) await picksAll(sourceOf([morton], [company(41, stored)]), asked, [40, 41]);
   }
   // Wei's Kitchen Ltd and Wei Kitchen Ltd: asked, one click
   for (const asked of ["Wei's Kitchen", 'Wei’s Kitchen']) await picksAll(sourceOf([], [company(42, "Wei's Kitchen Ltd"), company(43, 'Wei Kitchen Ltd')]), asked, [42, 43]);
@@ -447,17 +447,17 @@ test('#1348 review, round 5: a name with an \'s is read with it and without it; 
   await picksAll(sourceOf([], [company(42, "Wei's Kitchen Ltd")]), "Wei's", [42]);
   // the one whole-name match opens: the company alone, the person alone, and with the 's the whole name still wins
   // over a longer one
-  await opensOne(sourceOf([], [company(41, "Tim Horton's Ltd")]), "Tim Horton's", 41);
-  await opensOne(sourceOf([horton]), "Tim Horton's", 40);
+  await opensOne(sourceOf([], [company(41, "Dan Morton's Ltd")]), "Dan Morton's", 41);
+  await opensOne(sourceOf([morton]), "Dan Morton's", 40);
   await opensOne(sourceOf([], [company(44, "Wei's Kitchen Express Ltd"), company(42, "Wei's Kitchen Ltd")]), "Wei's Kitchen", 42);
   // the 's read is a pattern of letters and wildcards only: no apostrophe ever reaches a CRM filter
-  const patterns = strictPatterns(wordsQuery(askedWords('Tim Horton’s').typed, 'company'));
-  assert.deepEqual(patterns, [['%Tim%', '%tim%'], ['%Horton_s%', '%horton_s%']]);
+  const patterns = strictPatterns(wordsQuery(askedWords('Dan Morton’s').typed, 'company'));
+  assert.deepEqual(patterns, [['%Dan%', '%dan%'], ['%Morton_s%', '%morton_s%']]);
   assert.doesNotMatch(companiesFilter(patterns), /['’‘`´ʼ＇]/);
 });
 
 test('#1348 review, round 5: the \'s starts a word; a name that may hold the \'s itself is a rival', async () => {
-  const horton = person(40, 'Tim', 'Horton');
+  const morton = person(40, 'Dan', 'Morton');
   // "Chen's" is not in Lichen's Garden Ltd, nor "Wei's" in Hwei's Kitchen Ltd: the read with the 's finds neither
   const chens = [person(1, 'Wei', 'Chen'), person(2, 'Lin', 'Chen'), person(8, 'Amy', 'Chen')];
   const lichen = await searchClients(sourceOf(chens, [company(60, "Lichen's Garden Ltd")]), "Chen's");
@@ -471,19 +471,19 @@ test('#1348 review, round 5: the \'s starts a word; a name that may hold the \'s
   // the CRM's one-letter wildcard for the apostrophe is checked: Weiss Kitchen does not carry "Wei's"
   await picksAll(sourceOf([], [company(45, 'Weiss Kitchen Ltd'), company(43, 'Wei Kitchen Ltd')]), "Wei's Kitchen", [45, 43]);
   // another match holds the word only inside a longer one, or with a small "s" of its own after it: asked
-  await picksAll(sourceOf([horton], [company(46, 'Tim Hortons Ltd')]), "Tim Horton's", [40, 46]);
-  await picksAll(sourceOf([horton], [company(47, 'Tim Hortons Coffee Ltd')]), 'Tim Horton’s', [40, 47]);
+  await picksAll(sourceOf([morton], [company(46, 'Dan Mortons Ltd')]), "Dan Morton's", [40, 46]);
+  await picksAll(sourceOf([morton], [company(47, 'Dan Mortons Coffee Ltd')]), 'Dan Morton’s', [40, 47]);
   await picksAll(sourceOf([person(20, 'Wei', 'Chen'), person(48, 'Wei', 'Chens')]), "Wei Chen's", [20, 48]);
-  await picksAll(sourceOf([horton], [company(62, 'Tim Horton s Ltd')]), "Tim Horton's", [40, 62]);
-  await picksAll(sourceOf([horton], [company(63, 'TIM HORTON S LTD')]), "Tim Horton's", [40, 63]);
-  // #1357: a capital S beside small letters may be an 's that lost its apostrophe too ("Tim Horton S Ltd"): a pick.
+  await picksAll(sourceOf([morton], [company(62, 'Dan Morton s Ltd')]), "Dan Morton's", [40, 62]);
+  await picksAll(sourceOf([morton], [company(63, 'DAN MORTON S LTD')]), "Dan Morton's", [40, 63]);
+  // #1357: a capital S beside small letters may be an 's that lost its apostrophe too ("Dan Morton S Ltd"): a pick.
   // So "Chen Holdings's" beside Chen Holdings S Ltd is a pick now (round 3 opened Chen Holdings Ltd: the S may be an
   // initial, but the words do not say which)
-  await picksAll(sourceOf([horton], [company(64, 'Tim Horton S Ltd')]), "Tim Horton's", [40, 64]);
-  await picksAll(sourceOf([horton], [company(64, 'Tim Horton S Ltd')]), 'Tim Horton’s', [40, 64]);
+  await picksAll(sourceOf([morton], [company(64, 'Dan Morton S Ltd')]), "Dan Morton's", [40, 64]);
+  await picksAll(sourceOf([morton], [company(64, 'Dan Morton S Ltd')]), 'Dan Morton’s', [40, 64]);
   await picksAll(sourceOf([], [company(24, 'Chen Holdings Ltd'), company(25, 'Chen Holdings S Ltd')]), "Chen Holdings's", [24, 25]);
-  // an S that is not straight after the word typed with the 's is not one: beside Tim S Horton Ltd the person opens
-  await opensOne(sourceOf([horton], [company(65, 'Tim S Horton Ltd')]), "Tim Horton's", 40);
+  // an S that is not straight after the word typed with the 's is not one: beside Dan S Morton Ltd the person opens
+  await opensOne(sourceOf([morton], [company(65, 'Dan S Morton Ltd')]), "Dan Morton's", 40);
 });
 
 test('#1357: no \'s typed, and another match is the words typed plus an \'s: a pick, never the plain name alone', async () => {
@@ -492,8 +492,8 @@ test('#1357: no \'s typed, and another match is the words typed plus an \'s: a p
   // every apostrophe alike, and an 's split off with no apostrophe ("Wei s Kitchen Ltd")
   await picksAll(sourceOf([], [company(44, 'Wei’s Kitchen Ltd'), company(43, 'Wei Kitchen Ltd')]), 'Wei Kitchen', [44, 43]);
   await picksAll(sourceOf([], [company(45, 'Wei s Kitchen Ltd'), company(43, 'Wei Kitchen Ltd')]), 'Wei Kitchen', [45, 43]);
-  // the person Tim Horton beside Tim Horton's Ltd, typed with no 's: a pick too
-  await picksAll(sourceOf([person(40, 'Tim', 'Horton')], [company(41, "Tim Horton's Ltd")]), 'Tim Horton', [40, 41]);
+  // the person Dan Morton beside Dan Morton's Ltd, typed with no 's: a pick too
+  await picksAll(sourceOf([person(40, 'Dan', 'Morton')], [company(41, "Dan Morton's Ltd")]), 'Dan Morton', [40, 41]);
   // a longer name, or a different word, is not the words typed plus an 's: the whole name still opens
   await opensOne(sourceOf([], [company(46, "Wei's Kitchen Express Ltd"), company(43, 'Wei Kitchen Ltd')]), 'Wei Kitchen', 43);
   await opensOne(sourceOf([], [company(47, 'Weis Kitchen Ltd'), company(43, 'Wei Kitchen Ltd')]), 'Wei Kitchen', 43);
@@ -504,7 +504,7 @@ test('#1357: no \'s typed, and another match is the words typed plus an \'s: a p
   await opensOne(sourceOf([person(20, 'Wei', 'Chen'), person(21, 'Wei S.', 'Chen')]), 'Wei Chen', 20);
   // #1363 known limit, pinned (finder.ts): the same for a company whose name is the words and a lone capital S. The
   // person opens: an exact whole-name match, though the S may be an 's that lost its apostrophe
-  await opensOne(sourceOf([person(40, 'Tim', 'Horton')], [company(64, 'Tim Horton S Ltd')]), 'Tim Horton', 40);
+  await opensOne(sourceOf([person(40, 'Dan', 'Morton')], [company(64, 'Dan Morton S Ltd')]), 'Dan Morton', 40);
   // the search says it is not sure, so no tool opens either one
   assert.equal((await searchClients(sourceOf([], kitchens), 'Wei Kitchen')).unsure, true);
 });

@@ -1,3 +1,4 @@
+import { isDemoMode } from '../../config.ts';
 import { MESSENGER_JS } from './messenger.ts';
 import { RENDER_JS } from './render.ts';
 import { FRAME_CSS } from './style.ts';
@@ -12,6 +13,9 @@ const LOGO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 const escapeHtml = (value: string): string => value
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+// #1389: in demo mode every page says once, under the bar, that its clients are made up. Never in real mode.
+export const DEMO_NOTE = 'Demo: the Chen family is made up. No real client data.';
+
 export type PageShell = {
   // Shown in the top bar after "WealFlow · ". Fixed words from the page's own file, never data.
   section: string;
@@ -25,11 +29,13 @@ export type PageShell = {
 
 // Every WealFlow page is this frame: sealed head, the WealFlow bar, one #page region, the messenger,
 // the text-only render helper, then the page's own script. A </script> inside a page script is refused.
-export const pageHtml = (shell: PageShell): string => {
+// The demo flag is read when the page is served (as config.ts reads it), so every page gets the note from here.
+export const pageHtml = (shell: PageShell, env: Record<string, string | undefined> = process.env): string => {
   for (const code of [shell.script, shell.css ?? '']) {
     if (/<\/(script|style)/i.test(code)) throw new Error('A page script or style may not close its own tag');
   }
   const section = escapeHtml(shell.section);
+  const note = isDemoMode(env) ? `<p class="demo-note">${DEMO_NOTE}</p>\n` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,7 +48,7 @@ ${shell.opener === undefined ? '' : `<meta name="wealflow-opener" content="${esc
 <body>
 <div class="app">
 <div class="bar">${LOGO_SVG}<span>WealFlow · ${section}</span></div>
-<main id="page" aria-live="polite"><p class="state" role="status">Loading...</p></main>
+${note}<main id="page" aria-live="polite"><p class="state" role="status">Loading...</p></main>
 </div>
 <script>${MESSENGER_JS}</script>
 <script>${RENDER_JS}</script>

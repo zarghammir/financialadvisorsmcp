@@ -43,7 +43,7 @@ Set keys only as environment variables of the MCP server, never in the chat. The
 The demo runs on a made-up family, with no account, no CRM and no real client data.
 
 1. In `packages/wealflow-mcp`, run `npm run bundle:demo` (Node 24 or newer, nothing to install). It writes `bundle-out/wealflow-demo.mcpb` and prints where it is.
-2. Open that file with Claude Desktop, or drag it onto Settings, then Extensions. Press **Install**.
+2. Open that file with Claude Desktop, or drag it onto Settings, then Extensions. Claude shows "Financial Advisor MCP (demo)". Press **Install**.
 3. Start a new chat and type: **What needs me today?**
 
 Tested on a Mac. Windows is not yet tested. Claude Desktop runs the installed file itself; the file asks for Node 22 or newer.
