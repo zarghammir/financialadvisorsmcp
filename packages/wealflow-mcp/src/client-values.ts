@@ -982,6 +982,29 @@ const joinedLinesOf = (kind: ClientKind, text: string, names: ReadonlySet<string
   const old = kind === 'person' && parts.some((part) => part.words.some((word) => /^[0-9]{3}$/.test(word)));
   return { target, read: `${readOf(kind, target)}${old ? OLD_CODES : ''}`, loose: [...new Set(each.flatMap((line) => line.loose))] };
 };
+// #1380: two asks joined where one part is a line and another is only words ("net income and RRSP limit"): each part
+// is looked for on its own, so neither is dropped; a part that finds nothing is named in a note.
+type JoinedPart = { said: string; words: string[]; line?: LineAsked };
+const mixedPartsOf = (kind: ClientKind, text: string, names: ReadonlySet<string>): JoinedPart[] | undefined => {
+  const parts = text.split(JOINS).map((said) => ({ said: said.trim(), asked: wordsAsked(said, names) })).filter((part) => part.asked.words.length > 0);
+  if (parts.length < 2) return undefined;
+  const looked = parts.map(({ said, asked }) => ({ said, words: asked.words, line: lineAskedOf(kind, asked) }));
+  if (!looked.some((part) => part.line !== undefined) || !looked.some((part) => part.line === undefined)) return undefined;
+  // #1383 review: a part whose numbers no line has is a words part: "not understood", never "not on file" (#1357)
+  return looked.map(({ said, words, line }) => ({ said, words,
+    ...(line !== undefined && (line.target.fields.length > 0 || line.target.codes.some((code) => realCode(kind, code))) ? { line } : {}) }));
+};
+// A line part with no value is not on file (or not read yet); a words part found nothing, which is never "not on file".
+// unknown: the not-understood note for the words parts, when a word in them is not understood.
+const MAX_PARTS_SAID = 3;
+export const partNotFoundNote = (lines: readonly string[], words: readonly string[], unread: boolean, when = '', unknown?: string): string => {
+  const quoted = (parts: readonly string[]): string => listed([...new Set(parts)].slice(0, MAX_PARTS_SAID).map((part) => `"${part}"`));
+  const rest = 'only the other part\'s rows are listed';
+  return [
+    lines.length === 0 ? '' : `No value for ${quoted(lines)}${when} ${unread ? 'has been read yet' : 'is on file'}; ${rest}.`,
+    words.length === 0 ? '' : unknown !== undefined ? `${unknown} For the rest, ${rest}.` : `Nothing was found for ${quoted(words)}${when}, so ${rest}. Say so; never say it is not on file.`,
+  ].filter((part) => part !== '').join(' ');
+};
 // #1342 review: a word that is one letter off a word of a line's name ("nett income", "taxble income"), when nothing
 // was found: read as that line, and the answer says which word was taken for which. Only words that were not
 // understood, made of letters only, 4 letters or more, and near exactly one word. #1342 review: with the same first
@@ -1195,6 +1218,12 @@ export const NEXT_YEAR_LIMIT = '"Next year" was read as the year after each noti
 // read, after the SIN mask, and the answer says so.
 const AMOUNT = /(?<![\p{L}\p{N}.,])(?:\$\s*[0-9][0-9,]*(?:\.[0-9]+)?|[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?(?:\s*\$)?|[0-9]+\.[0-9]{2}(?:\s*\$)?|[0-9]+\s*\$)(?![\p{N}])/gu;
 export const AMOUNT_LEFT_OUT = 'An amount in the question was not used to find the line; each row gives the amount on file.';
+// #1380 (PM call after the #1383 re-review): a line number typed with a space or a comma inside it ("line 15 000",
+// "line 15,000") is never joined into a code: groups joined that way can be a SIN typed in pieces, and a SIN's digits
+// are never said back. Such an ask is not read at all: no line, no year and no digit of it is taken from it, and the
+// answer says to type the line number again. Never "not on file", never every value listed.
+const SPACED_CODE = /(?<![\p{L}\p{N}])(?:line|ligne)\s*(?:#|no\.?)?\s*[0-9]{1,3}(?:[ ,\u00a0\u2009\u202f][0-9]{3})+(?![\p{N}])/iu;
+export const SPACED_CODE_NOTE = 'I did not understand the line number: a line number typed with a space or a comma inside it is not read, so nothing was looked up. Ask the advisor to type the line number again with no space or comma in it, or to name the line; never say it is not on file.';
 const amountsOut = (text: string): { text: string; found: boolean } => {
   const out = text.replace(AMOUNT, ' ');
   return out === text ? { text, found: false } : { text: out.replace(/\s+([?.!,;:])/g, '$1').replace(/\s+/g, ' ').trim(), found: true };
@@ -1320,6 +1349,17 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
       };
     }
     const id = textOf(found.record.id);
+    if (SPACED_CODE.test(maskedLine)) {
+      return {
+        found: 'client',
+        client: { id, kind: found.kind, name: clientName(found.kind, found.record) },
+        asked: { years: passedYears, ...(lineText === '' ? {} : { line: echo(lineText, () => false) }) },
+        rows: [],
+        total: 0,
+        unread: [],
+        notes: [...(sinLeftOut ? [SIN_LEFT_OUT] : []), SPACED_CODE_NOTE],
+      };
+    }
     // #1342 review: the words that name a value, without the client's own name, polite words or a document's name
     const names = nameWords(clientName(found.kind, found.record), ask.client);
     // #1342 review: "net income Rental" for a client named Rental: the name beside the line is left out when only that
@@ -1401,8 +1441,12 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
       for (const word of fieldWords(placed.fieldName, placed.name)) ownWords.add(word);
       if (notSpouse.length > 0 && notSpouse.length < words.length && !spouseAsked) spouseAsked = matchesWords(placed.fieldName, placed.name, notSpouse.join(' '));
     }
+    const mixed = line === undefined && instead === undefined && wholeDocument === undefined && !blankAsked && !everything ? mixedPartsOf(found.kind, country.text, names) : undefined;
+    const inPart = (placed: Placed, part: JoinedPart): boolean =>
+      (part.line !== undefined ? inTarget(found.kind, placed, part.line) : matchesWords(placed.fieldName, placed.name, part.words.join(' ')));
     const fitting = (asking: LineAsked | undefined): Placed[] => (instead !== undefined ? [] : placedAll.filter((placed) => (asking !== undefined
       ? inTarget(found.kind, placed, asking)
+      : mixed !== undefined ? mixed.some((part) => inPart(placed, part))
       : wholeDocument !== undefined ? placed.family === wholeDocument.family
         : blankAsked ? textOf(placed.fact.extractionState) === BLANK_STATE
           : words.length === 0 || matchesWords(placed.fieldName, placed.name, search))));
@@ -1520,6 +1564,14 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
     // file. A line code or a line's name was understood.
     const notUnderstood = matching.length === 0 && !sinAsked && !blankAsked && line === undefined && instead === undefined && wholeDocument === undefined ? (BOX_ASKED.test(asked.field) ? boxNote(shown) : notUnderstoodNote(found.kind, shown, words, ownWords, spouseAsked)) : undefined;
     if (notUnderstood !== undefined) notes.push(notUnderstood);
+    // #1383 review: each part is judged in the year asked; a part with a value only in another year is named too
+    const yearRows = matching.filter(inYear);
+    if (mixed !== undefined && yearRows.length > 0) {
+      const missed = mixed.filter((part) => !yearRows.some((placed) => inPart(placed, part)));
+      const saidOf = (lines: boolean): string[] => missed.filter((part) => (part.line !== undefined) === lines).map((part) => echo(part.said, used));
+      const unknown = notUnderstoodNote(found.kind, [...new Set(saidOf(false))].slice(0, MAX_PARTS_SAID).join(' and '), [...new Set(missed.flatMap((part) => (part.line === undefined ? part.words : [])))], ownWords, false);
+      if (missed.length > 0) notes.push(partNotFoundNote(saidOf(true), saidOf(false), unread.length > 0, when, unknown));
+    }
     const unsure = rows.filter((row) => row.status === 'unsure').length;
     const held = rows.filter((row) => row.status === 'held').length;
     if (unsure + held > 0) {

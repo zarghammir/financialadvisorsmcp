@@ -174,9 +174,10 @@ export const clientShowsPages = (initializeParams: unknown): boolean => {
 // Pages are off for a chat app that did not say it shows pages: it would hand page-only tools to the model,
 // so they are not listed there. The model tools stay and answer in plain text.
 // #1369: where pages show, a model tool a page stands in for (reject_value, for Check values) is not listed.
+export const replacedTools = (pages: readonly PageDefinition[]): string[] => pages.flatMap((page) => page.replacesTools ?? []);
 export const listedTools = <T extends ToolDefinition>(tools: readonly T[], showsPages: boolean, pages: readonly PageDefinition[] = []): T[] => {
   if (!showsPages) return modelVisibleTools(tools);
-  const replaced = new Set(pages.flatMap((page) => page.replacesTools ?? []));
+  const replaced = new Set(replacedTools(pages));
   return tools.filter((tool) => !replaced.has(tool.name));
 };
 

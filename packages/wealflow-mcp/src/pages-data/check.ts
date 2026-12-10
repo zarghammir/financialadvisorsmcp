@@ -616,7 +616,13 @@ const namedValue = (row: CheckRow, year: CheckYear): RejectNamed =>
 const namedWords = (named: RejectNamed): string =>
   `${named.client}, ${named.document}, ${named.line === '' ? '' : `line ${named.line} `}${named.name}${named.year === null ? '' : `, ${named.year}`}: ${named.value}`;
 // Without the value: what the model reads when the page shows the values.
-const whereWords = ({ row, year }: RejectTarget): string => [row.client, row.document, valueYear(row, year)].filter((part) => part !== null && part !== '').join(', ');
+// #1380: "Lin Chen (T1 2025)": the form already names its year, so the year is said again only when the value is for
+// another one, in words. A form and two years in a row made a SIN's shape that the mask hid.
+const whereWords = ({ row, year }: RejectTarget): string => {
+  const own = valueYear(row, year);
+  const forYear = own === null || row.document.includes(own) ? '' : `${row.document === '' ? '' : ', '}a value for tax year ${own}`;
+  return `${row.client} (${row.document}${forYear})`;
+};
 
 // The one waiting value a "reject that line" means, by line (code or name), then form, then year. Shared by
 // reject_value and the Check values opener.
@@ -654,7 +660,10 @@ export const rejectOnPage = (list: CheckList, wanted: RejectWanted): { note: str
   if (list.saving !== 'demo') return { note: REJECT_NOT_CONNECTED };
   const found = findRejectTarget(wholeRows.get(list) ?? list.rows, list.client ?? 'The list', wanted);
   if (found.found === 'none') return { note: found.message };
-  if (found.found === 'many') return { note: manyWaiting(found.targets, found.targets.map(whereWords).join('; '), 'open Check values again') };
+  if (found.found === 'many') {
+    const clients = new Set(found.targets.map((one) => one.row.client)).size > 1;
+    return { note: manyWaiting(found.targets, found.targets.map(whereWords).join('; '), `open Check values again${clients ? ' for that client' : ''}`) };
+  }
   const { row, year } = found.target;
   const reject = { row: row.id, facts: [year.factId] };
   if (list.rows.some((one) => one.id === row.id)) return { note: REJECT_ON_PAGE, reject };

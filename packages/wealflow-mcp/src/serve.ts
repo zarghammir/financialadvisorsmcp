@@ -16,6 +16,7 @@ import {
   listedTools,
   pageToolDefinitions,
   readResource,
+  replacedTools,
 } from './pages.ts';
 import type { PageToolDefinition } from './pages.ts';
 import type { ToolDefinition } from './tools.ts';
@@ -101,7 +102,7 @@ const initializeResult = (params: unknown): Record<string, unknown> => {
 const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
   try {
     if (isPageTool(pages, name)) return await handlePageToolCall(pages, name, args, context, Date.now(), pagesOn());
-    return await handleToolCall(name, args, context);
+    return await handleToolCall(name, args, pagesOn() ? { ...context, toolsOnPages: replacedTools(pages) } : context);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { isError: true, content: [{ type: 'text', text: `Error: ${message}` }] };

@@ -1,4 +1,5 @@
 import { isDemoMode } from '../../config.ts';
+import { asksForSin } from '../../client-values.ts';
 import {
   EDIT_SAVING_OFF_NOTE,
   editOpenText,
@@ -365,6 +366,11 @@ export const EDIT_OTHER_CLIENT = 'This page was opened for another client; open 
 const subjectOf = (kind: unknown, id: unknown): string =>
   ((kind === 'person' || kind === 'company') && typeof id === 'string' && UUID.test(id) ? `${kind}:${id.toLowerCase()}` : '');
 
+// #1380: "change wei's SIN": a SIN asked for as the line to fix is answered plainly; the page never offers to pick it.
+export const EDIT_SIN_ASKED = 'A SIN is never shown or changed from the chat, so nothing was filled in for it. The advisor changes a SIN in WealFlow. '
+  + 'For any other change, open Edit again without the SIN.';
+const sinAsked = (args: Record<string, unknown>): boolean => [args.line, args.form].some((said) => typeof said === 'string' && asksForSin(said));
+
 export const EDIT_PAGE: PageDefinition = {
   uri: EDIT_PAGE_URI,
   name: 'WealFlow Edit',
@@ -390,6 +396,7 @@ export const EDIT_PAGE: PageDefinition = {
     handler: async (args, context) => {
       const asked = typeof args.client === 'string' ? args.client.trim() : '';
       if (asked === '') throw new Error('Missing or invalid argument "client"');
+      if (sinAsked(args)) return { text: EDIT_SIN_ASKED, data: { message: EDIT_SIN_ASKED } };
       const found = await findOneClient(clientSourceFor(context.config), asked);
       if (found.found === 'none') return { text: found.message, data: { message: found.message } };
       if (found.found === 'pick') {
