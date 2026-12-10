@@ -7,7 +7,7 @@ Tested on a Mac (double-click the file, then **Install**). Windows is not yet te
 
 ## Add it
 
-1. Make the file `wealflow-demo.mcpb` (see "Making the file" below), or get it from the WealFlow team, and save it anywhere, for example Downloads.
+1. Download `wealflow-demo.mcpb` from the latest release of the financialadvisorsmcp repo on GitHub (Releases, then the one marked Latest) and save it anywhere, for example Downloads. You can also make the file yourself (see "Making the file" below).
 2. Open Claude Desktop. Use the newest version (Claude menu, then Check for Updates).
 3. Double-click `wealflow-demo.mcpb`. If Claude does not open it, go to Settings, then Extensions, and drag the file onto that window.
 4. Claude shows "Financial Advisor MCP (demo)". Press **Install**. The pages it shows in the chat are titled WealFlow: that is the same demo.

@@ -25,7 +25,7 @@ const PEOPLE = [
 ];
 const COMPANIES = [
   company(101, 'Chen Holdings Ltd'),
-  company(102, 'Maple Leaf Holdings Inc.'),
+  company(102, 'Quillfern Brook Holdings Inc.'),
   company(103, 'Cédar Ventures Limited'),
 ];
 
@@ -51,7 +51,7 @@ test('the words of a name: punctuation is a gap, titles go, company endings go f
   assert.deepEqual(clientQuery('Dr. Wei Chen.', 'person').typed, ['Wei', 'Chen']);
   assert.deepEqual(clientQuery('Mrs Chen', 'person').typed, ['Chen']);
   assert.deepEqual(clientQuery('Chen Holdings Ltd.', 'company').typed, ['Chen', 'Holdings']);
-  assert.deepEqual(clientQuery('maple leaf holdings, limited', 'company').typed, ['maple', 'leaf', 'holdings']);
+  assert.deepEqual(clientQuery('quillfern brook holdings, limited', 'company').typed, ['quillfern', 'brook', 'holdings']);
   // #1332 review: a person's search keeps the endings, so "Wei Co" is not Wei Chen
   assert.deepEqual(clientQuery('Wei Co', 'person').typed, ['Wei', 'Co']);
   assert.deepEqual(clientQuery('Lin Inc.', 'person').typed, ['Lin', 'Inc']);
@@ -98,8 +98,8 @@ test('Ltd, Limited and Inc are the same; a company name is found with or without
   for (const asked of ['Chen Holdings Ltd', 'Chen Holdings Limited', 'chen holdings inc.', 'Chen Holdings']) {
     assert.ok((await found(asked)).includes('Chen Holdings Ltd'), asked);
   }
-  assert.deepEqual(await found('Maple Leaf Holdings Limited'), ['Maple Leaf Holdings Inc.']);
-  assert.deepEqual(await found('maple leaf holdings ltd'), ['Maple Leaf Holdings Inc.']);
+  assert.deepEqual(await found('Quillfern Brook Holdings Limited'), ['Quillfern Brook Holdings Inc.']);
+  assert.deepEqual(await found('quillfern brook holdings ltd'), ['Quillfern Brook Holdings Inc.']);
 });
 
 test('people and companies are both searched; people come first', async () => {
@@ -133,9 +133,9 @@ test('#1332 review: one match opens only when every word is a whole word of its 
   assert.equal(await chosen('Wei Chen', weiming), null, '"Wei Chen" never opens Weiming Chen on its own');
   assert.equal(await chosen('Chen', weiming), 'Weiming Chen', 'a whole word opens the only match');
   assert.equal(await chosen('weiming chen.', weiming), 'Weiming Chen');
-  assert.equal(await chosen('Maple Leaf Holdings Limited'), 'Maple Leaf Holdings Inc.');
-  assert.equal(await chosen('Maple Leaf'), 'Maple Leaf Holdings Inc.');
-  assert.equal(await chosen('Mapl'), null, 'part of a word: asked about');
+  assert.equal(await chosen('Quillfern Brook Holdings Limited'), 'Quillfern Brook Holdings Inc.');
+  assert.equal(await chosen('Quillfern Brook'), 'Quillfern Brook Holdings Inc.');
+  assert.equal(await chosen('Quillfer'), null, 'part of a word: asked about');
 });
 
 test('nothing matches: the closest names, best first, at most three; a far name gets none', async () => {
