@@ -258,7 +258,7 @@ test('a company is filed only when the automatic attach would: the same business
         onFile,
         { id: fakeId('cccc0003'), name: 'Chen Holdings Ltd (old)', businessNumber: `${businessNumber('8').slice(0, 9)}RT0001` },
       ]), 'id', '2 clients have this business number on file.', NOT_SURE_NOT_FILED],
-      ['the same number, another name', companySource({ name: 'Maple Leaf Bakery Inc', businessNumber: businessNumber('8') }, [onFile]), 'id', 'The business number matches the one on file, but the name on the document differs.', NOT_SURE_NOT_FILED],
+      ['the same number, another name', companySource({ name: 'Quillfern Bakery Inc', businessNumber: businessNumber('8') }, [onFile]), 'id', 'The business number matches the one on file, but the name on the document differs.', NOT_SURE_NOT_FILED],
       ['the number alone, no name read', companySource({ businessNumber: businessNumber('8') }, [onFile]), 'id', 'The business number matches the one on file, but no name could be read on the document.', NOT_SURE_NOT_FILED],
       ['the number, a name of no letters', companySource({ name: '--', businessNumber: businessNumber('8') }, [onFile]), 'id', 'The business number matches the one on file, but no name could be read on the document.', NOT_SURE_NOT_FILED],
     ];

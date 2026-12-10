@@ -9,10 +9,10 @@ import type { RawRecord } from './crm.ts';
 // - hyphens and apostrophes split a name, so "Chen-Wong" finds "Chen Wong" and the other way round;
 // - word order is free, so "Chen, Wei" finds Wei Chen;
 // - a possessive ("Wei Chen's") and an apostrophe at a word's end go first, like a title (#1348 review). Round 5:
-//   a name with an 's is always read both ways, with the 's ("Tim Horton's Ltd") and without it (Tim Horton), and
+//   a name with an 's is always read both ways, with the 's ("Dan Morton's Ltd") and without it (Dan Morton), and
 //   the matches go together. One opens only when it is the one whole-name match, and never when the two reads found
-//   different clients; a client that may hold the 's in its own name ("Tim Hortons Ltd", "Tim Horton s Ltd") beside
-//   another makes it a pick too (#1357: "Tim Horton S Ltd" as well); and (#1357) with no 's typed, so does another
+//   different clients; a client that may hold the 's in its own name ("Dan Mortons Ltd", "Dan Morton s Ltd") beside
+//   another makes it a pick too (#1357: "Dan Morton S Ltd" as well); and (#1357) with no 's typed, so does another
 //   match that is the words typed plus an 's ("Wei Kitchen" with Wei's Kitchen Ltd and Wei Kitchen Ltd on file);
 // - #1344: the words are read as typed first, notes in brackets included. When nothing matches, a note in brackets
 //   ("(Wei's wife)") is dropped; then a place, a year or Jr/Sr at the end ("Wei Chen Burnaby", "Wei Chen 2025",
@@ -95,7 +95,7 @@ const tokensOf = (text: string): string[] => foldText(text).split(' ').filter((t
 
 // initial: the word at that place is an initial (one letter, not split off by an apostrophe inside a word).
 // cut (#1348 review): the words past the fifth, which are not read. possessive (round 4): the word is read with its
-// 's, as typed: the name must carry the word and the 's ("Horton's"), an apostrophe of any kind.
+// 's, as typed: the name must carry the word and the 's ("Morton's"), an apostrophe of any kind.
 export type ClientQuery = { typed: string[]; folded: string[]; initial: boolean[]; cut: string[]; possessive: boolean[] };
 
 // #1344: what is dropped from what the advisor typed before the name is read.
@@ -130,7 +130,7 @@ const MAX_NOTE = 60;
 const PROVINCE_CODES: ReadonlySet<string> = new Set(['bc', 'ab', 'sk', 'mb', 'on', 'qc', 'nb', 'ns', 'pe', 'nl', 'yt', 'nt', 'nu']);
 
 // One word typed. inner: split off by an apostrophe inside a word (the O of O'Brien, the s of Chen's), so a single
-// letter of it is not an initial. possessive (round 4): typed with an 's after it ("Horton's"); the 's is not in text.
+// letter of it is not an initial. possessive (round 4): typed with an 's after it ("Morton's"); the 's is not in text.
 export type Word = { text: string; inner: boolean; possessive?: boolean };
 
 const wordsOf = (value: string): Word[] => value
@@ -298,11 +298,11 @@ const foldOwned = (text: string): string => text
 const ownedTexts = (candidate: Candidate): string[] => (candidate.kind === 'person'
   ? [textOf(nameRecord(candidate.record).firstName), textOf(nameRecord(candidate.record).lastName)].map(foldOwned)
   : [foldOwned(textOf(candidate.record.name))]);
-// The name carries the word with an 's straight after it ("horton's" in "Tim Horton's Ltd").
+// The name carries the word with an 's straight after it ("morton's" in "Dan Morton's Ltd").
 const carriesOwned = (candidate: Candidate, word: string): boolean =>
   ownedTexts(candidate).some((text) => new RegExp(`(?<![\\p{L}\\p{N}])${word}'s(?![\\p{L}\\p{N}])`, 'u').test(text));
-// Round 5: the name as stored holds the word with a separate "s" straight after it ("Tim Horton s Ltd"): an 's may
-// have lost its apostrophe there. #1357: a capital S counts too, also beside small letters ("Tim Horton S Ltd"): an S
+// Round 5: the name as stored holds the word with a separate "s" straight after it ("Dan Morton s Ltd"): an 's may
+// have lost its apostrophe there. #1357: a capital S counts too, also beside small letters ("Dan Morton S Ltd"): an S
 // there may be an initial ("Chen Holdings S Ltd"), but the words do not say which, so it is a pick.
 // capital: a capital S counts (only a small one for a name typed with no 's: "Wei S. Chen" is an initial there).
 const holdsSplitS = (candidate: Candidate, word: string, capital = true): boolean => {
@@ -317,8 +317,8 @@ const holdsSplitS = (candidate: Candidate, word: string, capital = true): boolea
 // Kitchen") or split off with a small s ("Wei s Kitchen Ltd"): the advisor may have left the 's out. A capital S
 // there is read as an initial ("Wei S. Chen" for "Wei Chen").
 // #1363 known limit (lone capital S): so with no 's typed, a client whose whole name is the words typed opens even
-// beside a company whose name is those words and a lone capital S ("Tim Horton" opens the person Tim Horton beside
-// "Tim Horton S Ltd"). That is an exact whole-name match, so it is not a wrong open; the S may be the 's the advisor
+// beside a company whose name is those words and a lone capital S ("Dan Morton" opens the person Dan Morton beside
+// "Dan Morton S Ltd"). That is an exact whole-name match, so it is not a wrong open; the S may be the 's the advisor
 // left out, but it may as well be an initial, and the words do not say which.
 const wholeWithOwnS = (candidate: Candidate, folded: readonly string[]): boolean =>
   isWholeName(candidate, [...folded, 's']) && folded.some((word) => carriesOwned(candidate, word) || holdsSplitS(candidate, word, false));
@@ -452,8 +452,8 @@ type Read = { matches: Candidate[]; more: boolean; query: Record<ClientKind, Cli
 
 const foldedOf = (query: Record<ClientKind, ClientQuery>) => (candidate: Candidate): string[] => query[candidate.kind].folded;
 const initialOf = (query: Record<ClientKind, ClientQuery>) => (candidate: Candidate): boolean[] => query[candidate.kind].initial;
-// The whole name as read (round 4): a word read with its 's has the s as a word of the name too ("Tim Horton's Ltd"
-// is tim, horton, s).
+// The whole name as read (round 4): a word read with its 's has the s as a word of the name too ("Dan Morton's Ltd"
+// is dan, morton, s).
 const wholeOf = (query: Record<ClientKind, ClientQuery>) => (candidate: Candidate): string[] =>
   [...query[candidate.kind].folded, ...query[candidate.kind].possessive.filter((owned) => owned).map(() => 's')];
 
@@ -608,8 +608,8 @@ export const searchClients = async (source: NameSource, asked: string, options: 
   // round 5: the read with the 's and the read without it found different clients ("Mario's": Mario's Pizza Ltd and
   // Mario Rossi): the words do not say which
   const ownedBoth = keptIds.length > 0 && read.matches.some((candidate) => !keptIds.includes(idOf(candidate)));
-  // round 4: another match holds the word only inside a longer word ("Tim Hortons Ltd" for "Tim Horton's", beside Tim
-  // Horton), or (round 5) with a small "s" of its own after it ("Tim Horton s Ltd"): the 's may be part of that name
+  // round 4: another match holds the word only inside a longer word ("Dan Mortons Ltd" for "Dan Morton's", beside Dan
+  // Morton), or (round 5) with a small "s" of its own after it ("Dan Morton s Ltd"): the 's may be part of that name
   const owned = (step.stripped ?? []).map((word) => foldText(word).replace(/ /g, ''));
   const ownedApart = read.matches.length > 1
     && read.matches.some((candidate) => owned.some((word) => !nameTokens(candidate).includes(word) || holdsSplitS(candidate, word)));

@@ -29,12 +29,15 @@ const toBundlePath = (source: string): string => {
 
 export const ENTRY_POINT = toBundlePath(ENTRY_SOURCE);
 
+// #1389: Claude Desktop shows the bundle as "Financial Advisor MCP (demo)"; the pages inside stay
+// titled WealFlow. The id (name) and the file name stay wealflow-demo, so an installed copy updates in place.
+// The bundle's version is set here only; the package.json written into the bundle takes it from here.
 export const MANIFEST = {
   manifest_version: '0.3',
   name: 'wealflow-demo',
-  display_name: 'WealFlow demo',
-  version: '0.1.0',
-  description: 'Try WealFlow in Claude on a made-up family, with no account and no real client data.',
+  display_name: 'Financial Advisor MCP (demo)',
+  version: '0.1.1',
+  description: 'Try Financial Advisor MCP in Claude on a made-up family, with no account and no real client data.',
   author: { name: 'WealFlow' },
   // "License identifier" in the MCPB manifest spec; its sample says "MIT". The code is public under MIT.
   license: 'MIT',
@@ -102,7 +105,7 @@ export const mitLicence = (candidates: readonly string[] = LICENCE_SOURCES): Buf
 export const bundleFiles = (): BundleFile[] => [
   { path: 'manifest.json', data: Buffer.from(JSON.stringify(MANIFEST, null, 2) + '\n') },
   // The bundled .js files are ES modules.
-  { path: 'package.json', data: Buffer.from(JSON.stringify({ name: 'wealflow-demo', private: true, license: 'MIT', type: 'module' }, null, 2) + '\n') },
+  { path: 'package.json', data: Buffer.from(JSON.stringify({ name: 'wealflow-demo', version: MANIFEST.version, private: true, license: 'MIT', type: 'module' }, null, 2) + '\n') },
   { path: 'LICENSE', data: mitLicence() },
   ...serverFiles(),
 ];
