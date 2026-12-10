@@ -137,6 +137,15 @@ test('the bundle cannot start outside demo mode: real-mode settings from the cha
     const doctor = JSON.parse(doctorReply.content[0].text) as Record<string, unknown>;
     assert.match(String(doctor.mode), /^demo mode/);
     assert.equal(doctor.crmUrl, undefined, 'no CRM address shown');
+    // #1390 review: real-mode settings do not take the demo note away; every page the bundle lists carries it once.
+    const listed = ((await bundle.request('resources/list')).result.resources as Array<{ uri: string }>).map((page) => page.uri);
+    assert.ok(listed.includes(TODAY_PAGE_URI), 'Today is listed');
+    let withNote = 0;
+    for (const uri of listed) {
+      const text = ((await bundle.request('resources/read', { uri })).result.contents[0].text as string);
+      if (text.split(DEMO_NOTE).length - 1 === 1) withNote += 1;
+    }
+    assert.equal(`${withNote} of ${listed.length}`, `${listed.length} of ${listed.length}`, 'pages with the demo note');
     const today = await bundle.call(TODAY_OPEN_TOOL);
     assertNoLocalAddress(today, 'Today');
     const { wealflowPageToken: _key, ...counts } = today.structuredContent;
@@ -202,7 +211,7 @@ test('the manifest and the install page: the shown name, one sentence, no server
   // #1389: the shown name changed; the id stays, so an installed copy updates in place
   assert.equal(manifest.display_name, 'Financial Advisor MCP (demo)');
   assert.equal(manifest.name, 'wealflow-demo');
-  assert.equal(manifest.version, '0.1.1');
+  assert.equal(manifest.version, '0.1.2');
   assert.match(page, /Claude shows "Financial Advisor MCP \(demo\)"/);
   assert.equal((manifest.description as string).split(/[.!?](\s|$)/).filter((part) => part.trim() !== '').length, 1, 'one sentence');
   assert.doesNotMatch(manifestText, /https?:|localhost|127\.0\.0\.1/, 'no server address');
@@ -212,7 +221,7 @@ test('the manifest and the install page: the shown name, one sentence, no server
   assert.equal(manifest.license, 'MIT', 'the manifest says MIT');
   assert.equal(rootPackage.license, 'MIT', 'the bundle package.json says MIT');
   assert.equal(rootPackage.private, true);
-  assert.equal(rootPackage.version, '0.1.1', 'the bundle package.json carries the bundle version');
+  assert.equal(rootPackage.version, '0.1.2', 'the bundle package.json carries the bundle version');
   const licence = zip.get('LICENSE')?.toString('utf8') ?? '';
   assert.match(licence, /^MIT License\n/, 'the bundle carries the MIT licence text');
   assert.match(licence, /Permission is hereby granted, free of charge/);

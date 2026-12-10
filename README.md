@@ -6,6 +6,22 @@ This repo holds the WealFlow parts that run next to a Twenty CRM: the document a
 
 The page reader blacks out every SIN before a page leaves your machine. The AI never sees a SIN, a page image or a fingerprint.
 
+## What it looks like
+
+These are pages the MCP server shows inside the chat, taken from the demo. Every person and company on them is made up.
+
+What needs you today, with one button per row:
+
+![The Today page: 6 documents read, 4 lines to check, 1 document with no client match, 1 that could not be read and 1 being read, each with a button](packages/wealflow-mcp/docs/img/demo-today.png)
+
+One client: documents by year, key T1 and notice of assessment values, and notes:
+
+![The client page for Wei Chen: three documents, T1 lines for 2025 and 2024, notice of assessment lines for 2025, one note, and the buttons Family, Edit details and Check 1 line](packages/wealflow-mcp/docs/img/demo-client.png)
+
+The lines the reader was unsure about, each with Approve, Fix and Reject:
+
+![The Check values page: 4 lines to check for Chen Holdings Ltd, Lin Chen and Wei Chen, each with an amount and the buttons Approve, Fix and Reject, and Approve all at the top](packages/wealflow-mcp/docs/img/demo-check.png)
+
 ## Set up with your AI chat
 
 Open Claude Code or Codex. Paste this prompt:
@@ -42,11 +58,15 @@ Set keys only as environment variables of the MCP server, never in the chat. The
 
 The demo runs on a made-up family, with no account, no CRM and no real client data.
 
-1. In `packages/wealflow-mcp`, run `npm run bundle:demo` (Node 24 or newer, nothing to install). It writes `bundle-out/wealflow-demo.mcpb` and prints where it is.
+1. Download `wealflow-demo.mcpb` from the [latest release](https://github.com/zarghammir/financialadvisorsmcp/releases/latest).
 2. Open that file with Claude Desktop, or drag it onto Settings, then Extensions. Claude shows "Financial Advisor MCP (demo)". Press **Install**.
 3. Start a new chat and type: **What needs me today?**
 
+To make the file yourself instead: in `packages/wealflow-mcp`, run `npm run bundle:demo` (Node 24 or newer, nothing to install). It writes `bundle-out/wealflow-demo.mcpb` and prints where it is.
+
 Tested on a Mac. Windows is not yet tested. Claude Desktop runs the installed file itself; the file asks for Node 22 or newer.
+
+This is a demo. Using it with your own clients and documents is not connected yet.
 
 The file always runs in demo mode: no setting can point it at real clients. Full steps, and how to remove it: [`packages/wealflow-mcp/docs/install-demo.md`](packages/wealflow-mcp/docs/install-demo.md).
 

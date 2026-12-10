@@ -36,7 +36,7 @@ export const MANIFEST = {
   manifest_version: '0.3',
   name: 'wealflow-demo',
   display_name: 'Financial Advisor MCP (demo)',
-  version: '0.1.1',
+  version: '0.1.2',
   description: 'Try Financial Advisor MCP in Claude on a made-up family, with no account and no real client data.',
   author: { name: 'WealFlow' },
   // "License identifier" in the MCPB manifest spec; its sample says "MIT". The code is public under MIT.
@@ -198,5 +198,5 @@ export const buildDemoBundle = (outDir: string = OUT_DIR): { path: string; size:
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const built = buildDemoBundle();
-  process.stdout.write(`WealFlow demo bundle: ${built.path}\n${built.files.length} files, ${(built.size / 1024).toFixed(1)} KB (${built.size} bytes)\n`);
+  process.stdout.write(`Financial Advisor MCP (demo) bundle: ${built.path}\n${built.files.length} files, ${(built.size / 1024).toFixed(1)} KB (${built.size} bytes)\n`);
 }

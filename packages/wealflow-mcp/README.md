@@ -5,6 +5,23 @@ It runs on the advisor's own machine from source with Node 24 or newer (type str
 The Claude Desktop demo extension ("Financial Advisor MCP (demo)" in Claude Desktop) is separate: Claude Desktop runs it, and its manifest asks for Node 22 or newer
 (`docs/install-demo.md`). Making that file with `npm run bundle:demo` needs Node 24 or newer, like the server.
 
+## What it looks like
+
+Three in-chat pages from the demo. Every person and company on them is made up.
+The demo is tested on a Mac. Windows is not yet tested. Using it with your own clients and documents is not connected yet.
+
+What needs you today, with one button per row:
+
+![The Today page: 6 documents read, 4 lines to check, 1 document with no client match, 1 that could not be read and 1 being read, each with a button](docs/img/demo-today.png)
+
+One client: documents by year, key T1 and notice of assessment values, and notes:
+
+![The client page for Wei Chen: three documents, T1 lines for 2025 and 2024, notice of assessment lines for 2025, one note, and the buttons Family, Edit details and Check 1 line](docs/img/demo-client.png)
+
+The lines the reader was unsure about, each with Approve, Fix and Reject:
+
+![The Check values page: 4 lines to check for Chen Holdings Ltd, Lin Chen and Wei Chen, each with an amount and the buttons Approve, Fix and Reject, and Approve all at the top](docs/img/demo-check.png)
+
 ## Run
 
 ```sh

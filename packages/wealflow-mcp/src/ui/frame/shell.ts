@@ -15,6 +15,8 @@ const escapeHtml = (value: string): string => value
 
 // #1389: in demo mode every page says once, under the bar, that its clients are made up. Never in real mode.
 export const DEMO_NOTE = 'Demo: the Chen family is made up. No real client data.';
+// The note's line under the bar. Escaped like every other word placed into the page, so a later note can never add markup.
+export const demoNoteHtml = (text: string = DEMO_NOTE): string => `<p class="demo-note">${escapeHtml(text)}</p>\n`;
 
 export type PageShell = {
   // Shown in the top bar after "WealFlow · ". Fixed words from the page's own file, never data.
@@ -35,7 +37,7 @@ export const pageHtml = (shell: PageShell, env: Record<string, string | undefine
     if (/<\/(script|style)/i.test(code)) throw new Error('A page script or style may not close its own tag');
   }
   const section = escapeHtml(shell.section);
-  const note = isDemoMode(env) ? `<p class="demo-note">${DEMO_NOTE}</p>\n` : '';
+  const note = isDemoMode(env) ? demoNoteHtml() : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

@@ -171,10 +171,10 @@ const TWIN_A = fakeId('aaaa0008');
 const TWIN_B = fakeId('aaaa0009');
 // #1323: a name with accents and a hyphen, and two companies (one with an accent), none of them on the queue.
 const HELENE = fakeId('aaaa000a');
-const MAPLE = fakeId('cccc0001');
+const QUILLFERN = fakeId('cccc0001');
 const CEDAR = fakeId('cccc0002');
 const FAKE_COMPANIES: FakeCompany[] = [
-  { id: MAPLE, name: 'Maple Leaf Holdings Ltd', address: { addressCity: 'Toronto' } },
+  { id: QUILLFERN, name: 'Quillfern Brook Holdings Ltd', address: { addressCity: 'Toronto' } },
   { id: CEDAR, name: 'C\u00e9dar Holdings Inc', address: { addressCity: 'Kelowna' } },
 ];
 
@@ -199,7 +199,7 @@ const FAKE_DOCUMENTS: FakeDocument[] = [
   { id: fakeId('dddd0005'), personId: TWIN_A, status: 'UPLOADED' },
   { id: fakeId('dddd0006'), personId: TWIN_B, status: 'PROCESSING' },
   // a company's document, still uploading: counted by status, never on the queue
-  { id: fakeId('dddd0007'), personId: null, companyId: MAPLE, status: 'UPLOADED' },
+  { id: fakeId('dddd0007'), personId: null, companyId: QUILLFERN, status: 'UPLOADED' },
 ];
 
 const FAKE_FACTS: FakeFact[] = [
@@ -765,17 +765,17 @@ test('find_client and document_status take a name as said: titles, full stops, a
     assert.deepEqual(idsOf(await clientsOf(query)), [HELENE], query);
   }
   // companies are found, Ltd, Limited and Inc alike, accents folded both ways
-  for (const query of ['Maple Leaf Holdings Limited', 'maple leaf holdings inc.', 'Maple Leaf Holdings Ltd.']) {
+  for (const query of ['Quillfern Brook Holdings Limited', 'quillfern brook holdings inc.', 'Quillfern Brook Holdings Ltd.']) {
     const payload = await clientsOf(query);
-    assert.deepEqual(idsOf(payload), [MAPLE], query);
+    assert.deepEqual(idsOf(payload), [QUILLFERN], query);
     const [company] = payload.clients as Array<Record<string, unknown>>;
     assert.equal(company.kind, 'company');
-    assert.equal(company.displayName, 'Maple Leaf Holdings Ltd');
+    assert.equal(company.displayName, 'Quillfern Brook Holdings Ltd');
     assert.deepEqual(company.documentsByStatus, { UPLOADED: 1 });
     assert.equal(company.factsWaiting, 0);
   }
   assert.deepEqual(idsOf(await clientsOf('Cedar Holdings Corp')), [CEDAR]);
-  assert.deepEqual(idsOf(await clientsOf('Holdings')).sort(), [MAPLE, CEDAR].sort());
+  assert.deepEqual(idsOf(await clientsOf('Holdings')).sort(), [QUILLFERN, CEDAR].sort());
   // nothing matches: the closest names, never a value
   const missed = await clientsOf('Avary Exampel');
   assert.deepEqual(missed.clients, []);
@@ -789,10 +789,10 @@ test('find_client and document_status take a name as said: titles, full stops, a
   assert.equal(avery.payload.name, 'Avery Example');
   assert.equal(avery.payload.total, 2);
   assert.equal(avery.payload.factsWaiting, queueRowsFor(AVERY));
-  for (const args of [{ client: 'Maple Leaf Holdings Limited' }, { clientId: MAPLE }, { client: MAPLE }]) {
+  for (const args of [{ client: 'Quillfern Brook Holdings Limited' }, { clientId: QUILLFERN }, { client: QUILLFERN }]) {
     const company = await callTool(handle, 'document_status', args);
     assert.equal(company.isError, false, company.rawText);
-    assert.equal(company.payload.clientId, MAPLE);
+    assert.equal(company.payload.clientId, QUILLFERN);
     assert.equal(company.payload.kind, 'company');
     assert.deepEqual(company.payload.byStatus, { UPLOADED: 1 });
     assert.equal(company.payload.total, 1);

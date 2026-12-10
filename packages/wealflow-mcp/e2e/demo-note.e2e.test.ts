@@ -3,13 +3,14 @@
 // - a page is built somewhere other than the shared frame and shows no note in demo mode
 // - the note shows in real mode, on real clients
 // - the note is said twice, or away from the top bar
+// - the note goes into the page unescaped, so a later note could add markup
 // - the note is hard to read in light or dark (under 4.5:1), or takes its own colours or type
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAGE_MIME_TYPE } from '../src/pages.ts';
 import { PAGES } from '../src/ui/pages/index.ts';
-import { DEMO_NOTE } from '../src/ui/frame/shell.ts';
+import { DEMO_NOTE, demoNoteHtml } from '../src/ui/frame/shell.ts';
 import { FRAME_CSS } from '../src/ui/frame/style.ts';
 import { startStdio, withDemoEnv } from './page-harness.ts';
 
@@ -57,6 +58,14 @@ test('over stdio, every page the server lists carries the note in demo mode and 
       server.stop();
     }
   }
+});
+
+test('#1390 review: the note is escaped like every other word in the page, and still reads the same', () => {
+  const marked = demoNoteHtml(`<b class="x">Chen & Co's</b>`);
+  assert.equal(marked, '<p class="demo-note">&lt;b class=&quot;x&quot;&gt;Chen &amp; Co&#39;s&lt;/b&gt;</p>\n');
+  assert.doesNotMatch(marked, /<b/, 'no markup from the note');
+  // The note today has nothing to escape, so the advisor sees the same words as before.
+  assert.equal(demoNoteHtml(), `<p class="demo-note">${DEMO_NOTE}</p>\n`);
 });
 
 // WCAG relative luminance of a #rrggbb colour.
