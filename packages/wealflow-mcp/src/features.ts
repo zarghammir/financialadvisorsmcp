@@ -32,6 +32,17 @@ export const FEATURES: readonly Feature[] = [
   { kind: 'in WealFlow', id: 'upload', title: 'Upload documents', description: 'Documents are uploaded in WealFlow, on its Upload page; upload_help says where.', status: 'ready' },
 ];
 
+// #1380: where pages show, a chat tool a page stands in for (pages.ts replacedTools) is not offered, so the list says
+// the page's button does it instead of calling the tool ready.
+const PAGE_BUTTONS: Readonly<Record<string, string>> = {
+  reject_value: 'the Check values page\'s Confirm reject button',
+  add_client_note: 'the Client page\'s Save note button',
+  link_family_member: 'the Family page\'s Link button',
+};
+export const featuresFor = (onPages: readonly string[] = []): Feature[] => FEATURES.map((feature) => (onPages.includes(feature.id)
+  ? { ...feature, kind: 'page', description: `Not a chat tool in this chat: ${PAGE_BUTTONS[feature.id] ?? 'its page\'s button'} does it, once the advisor presses it.` }
+  : feature));
+
 export const GUIDELINES: readonly string[] = [
   'The file never passes through the AI model.',
   'A SIN never leaves in a tool result; it is masked as ***-***-***.',

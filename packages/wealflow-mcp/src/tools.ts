@@ -1,6 +1,6 @@
 import { maskDeep } from './mask.ts';
 import { answerClientValues, AskError, valueSourceFor } from './client-values.ts';
-import { FEATURES, GUIDELINES } from './features.ts';
+import { featuresFor, GUIDELINES } from './features.ts';
 import { clientDocuments, CLIENTS_KINDS, DOCUMENT_SHOWS, documentsInWords, firmDocuments, ListError, listClients, listSourceFor, type ClientsKind, type DocumentShow } from './lists.ts';
 import { onboardingAnswer, onboardingReset, onboardingStart, onboardingStatus } from './onboarding.ts';
 import type { CrmClient } from './crm.ts';
@@ -21,6 +21,8 @@ export type ServerContext = {
   crm: CrmClient;
   checkProvider: () => Promise<ProviderCheck>;
   isStateDirWritable: () => boolean;
+  // #1380: where the chat app shows pages, the chat tools a page's button stands in for (not offered there)
+  toolsOnPages?: readonly string[];
 };
 
 export type ToolInputProperty = { type: 'string'; description: string; enum?: readonly string[] };
@@ -118,8 +120,8 @@ const doctorHandler = async (_args: Record<string, unknown>, context: ServerCont
   return doctorResult(context);
 };
 
-const listFeaturesHandler = (_args: Record<string, unknown>, _context: ServerContext) => {
-  return { features: FEATURES };
+const listFeaturesHandler = (_args: Record<string, unknown>, context: ServerContext) => {
+  return { features: featuresFor(context.toolsOnPages) };
 };
 
 const guidelinesHandler = (_args: Record<string, unknown>, _context: ServerContext) => {
