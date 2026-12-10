@@ -6,7 +6,8 @@
   "license": "MIT",
   "scripts": {
     "start": "node src/server.ts",
-    "test": "node --test e2e/",
-    "e2e": "node --test e2e/"
+    "bundle:demo": "node scripts/bundle-demo.ts",
+    "test": "node --test --test-timeout=60000 'e2e/*.test.ts'",
+    "e2e": "node --test --test-timeout=60000 'e2e/*.test.ts'"
   }
 }

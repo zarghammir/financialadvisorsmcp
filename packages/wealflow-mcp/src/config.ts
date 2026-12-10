@@ -12,6 +12,8 @@ export type WealFlowConfig = {
   modelApiKey: string | undefined;
   modelName: string | undefined;
   stateDir: string;
+  // WEALFLOW_MCP_DEMO=1: made-up data to try the pages with; the CRM is never called.
+  demo: boolean;
 };
 
 const DEFAULT_API_URL = 'http://localhost:3000';
@@ -34,6 +36,11 @@ const envValue = (name: string): string | undefined => {
   return value !== undefined && value !== '' ? value : undefined;
 };
 
+export const DEMO_FLAG = 'WEALFLOW_MCP_DEMO';
+
+// Read at every call, not only at start, so nothing can switch the guard off later in the run.
+export const isDemoMode = (env: Record<string, string | undefined> = process.env): boolean => env[DEMO_FLAG] === '1';
+
 export const loadConfig = (): WealFlowConfig => {
   const modelProvider = envValue('WEALFLOW_MODEL_PROVIDER');
   return {
@@ -45,5 +52,6 @@ export const loadConfig = (): WealFlowConfig => {
     modelApiKey: envValue('WEALFLOW_MODEL_API_KEY'),
     modelName: envValue('WEALFLOW_MODEL_NAME'),
     stateDir: envValue('WEALFLOW_STATE_DIR') ?? DEFAULT_STATE_DIR,
+    demo: isDemoMode(),
   };
 };

@@ -14,7 +14,8 @@ Open Claude Code or Codex. Paste this prompt:
 Using this repo https://github.com/zarghammir/financialadvisorsmcp, install and set up the
 WealFlow MCP server, then follow its onboarding. Ask me what features, guidelines and
 documents I want, and guide me step by step. Never ask me to paste a SIN, a client file or
-an API key into the chat. Never add a tool that deletes, merges, approves or edits.
+an API key into the chat. Never add a tool that deletes or merges records, and never let the
+AI save a change without me pressing a button or saying yes.
 ```
 
 Your AI then does these steps:
@@ -35,7 +36,21 @@ Your AI then does these steps:
 3. Call the tool `onboarding_start`. The server asks you what you need, one question at a time.
 4. Call the tool `doctor`. It checks the CRM address, the key and the model setting.
 
-Set keys only as environment variables of the MCP server, never in the chat. The onboarding saves your answers in `~/.wealflow-mcp`. It never saves a key.
+Set keys only as environment variables of the MCP server, never in the chat. The onboarding saves your answers in `~/.wealflow-mcp`. It never saves your API key. The server also keeps a secret there that it makes itself, to sign the buttons on its pages.
+
+## Try the demo in Claude Desktop
+
+The demo runs on a made-up family, with no account, no CRM and no real client data.
+
+1. In `packages/wealflow-mcp`, run `npm run bundle:demo` (Node 24 or newer, nothing to install). It writes `bundle-out/wealflow-demo.mcpb` and prints where it is.
+2. Open that file with Claude Desktop, or drag it onto Settings, then Extensions. Press **Install**.
+3. Start a new chat and type: **What needs me today?**
+
+Tested on a Mac. Windows is not yet tested. Claude Desktop runs the installed file itself; the file asks for Node 22 or newer.
+
+The file always runs in demo mode: no setting can point it at real clients. Full steps, and how to remove it: [`packages/wealflow-mcp/docs/install-demo.md`](packages/wealflow-mcp/docs/install-demo.md).
+
+You can also run the server itself in demo mode: set `WEALFLOW_MCP_DEMO=1` when you register it.
 
 ## Choose the model that reads your documents
 
@@ -50,9 +65,12 @@ Set `WEALFLOW_MODEL_PROVIDER` before you start the server.
 ## Rules the server keeps
 
 - A file never passes through the AI model.
-- A SIN never goes to the chat. Every tool answer is masked.
+- A SIN never goes to the chat. Every tool answer and every page is masked.
 - Page words, page images, raw readings and fingerprints are never returned.
-- The server has no tool to delete, merge, approve or edit.
+- Nothing can be deleted or merged from the chat.
+- The server can show pages inside the chat (with `WEALFLOW_MCP_PAGES=1`, or in demo mode, in a chat app that shows pages, such as Claude Desktop). There, only a button a person presses on a page saves: approve or fix a value, reject a value, edit a client's details, add a client, link a family member, add a note, or file a document on its client. The AI's own save tools are not offered there, and a save the page did not send is refused.
+- Where pages are off, or the chat app does not show them, the AI can reject a value, add a note or link a family member, always in two steps. The first step says what would change and changes nothing. The second needs the code the first gave, within 5 minutes, and the AI is told to ask you before it.
+- In demo mode, a save changes only the made-up demo data, and only while the server runs. Connected to a real WealFlow CRM, saving from the chat is not connected yet: every save answers so and changes nothing.
 
 ## What is here
 
@@ -62,12 +80,15 @@ Set `WEALFLOW_MODEL_PROVIDER` before you start the server.
 | `packages/twenty-apps/wealflow-people` | The Twenty app for clients and families. |
 | `packages/wealflow-reader` | A local helper that reads pages and masks SINs. |
 | `packages/wealflow-local-adapter` | Lets the app use your own Claude Code login. |
-| `packages/wealflow-mcp` | The MCP server that guides setup in your AI chat. |
+| `packages/wealflow-mcp` | The MCP server: setup in your AI chat, client questions, and pages in the chat (Today, client, family, check values, edit, new client, match). |
+| `patches` | WealFlow's edits to Twenty itself, as one AGPL-3.0 patch. See `patches/README.md`. |
+
+The apps run on stock Twenty. Some screens need the patch: the Find button, the simpler sidebar, document categories and the client tabs. Apply the patch to the Twenty commit named in `patches/README.md` if you want them.
 
 ## Status
 
-Early. The server only reads and guides setup.
+Early. Against a real CRM the server reads and guides setup; saving from the chat is not connected yet. The demo shows what the pages will do.
 
 ## Licence
 
-MIT. See `LICENSE`. Twenty is a separate project under its own licence.
+MIT. See `LICENSE`. The one exception is the `patches` folder: it changes Twenty, so it is AGPL-3.0. See `patches/LICENSE`. Twenty is a separate project under its own licence.
