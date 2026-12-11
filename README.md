@@ -6,6 +6,10 @@ This repo holds the WealFlow parts that run next to a Twenty CRM: the document a
 
 The page reader blacks out every SIN before a page leaves your machine. The AI never sees a SIN, a page image or a fingerprint.
 
+[![Watch the one-minute demo video: the Financial Advisor MCP logo beside the Today page, with 6 documents read and 4 lines to check](packages/wealflow-mcp/docs/img/demo-video-poster.jpg)](packages/wealflow-mcp/docs/video/financial-advisor-mcp-demo.mp4)
+
+A one-minute look at the demo, with sound. Every person and company in it is made up.
+
 ## What it looks like
 
 These are pages the MCP server shows inside the chat, taken from the demo. Every person and company on them is made up.
