@@ -245,6 +245,8 @@ export class FakeNode {
   parentNode: FakeNode | null = null;
   root = false;
   scrolled = false;
+  // #1407 review: tells the stand-in document which node has focus now
+  onFocus?: (node: FakeNode) => void;
   private ownText = '';
   constructor(tagName: string, text = '') {
     this.tagName = tagName;
@@ -297,8 +299,15 @@ export class FakeNode {
     this.listeners.input?.();
     this.listeners.change?.();
   }
+  // like a browser, only a control or a node with a tabindex takes focus (#1408)
+  get focusable(): boolean {
+    if (this.attrs.tabindex !== undefined) return true;
+    return ['button', 'input', 'select', 'textarea'].includes(this.tagName.toLowerCase()) || (this.tagName.toLowerCase() === 'a' && this.attrs.href !== undefined);
+  }
   focus(): void {
-    if (this.isConnected) this.focused = true;
+    if (!this.isConnected || !this.focusable || this.disabled) return;
+    this.focused = true;
+    this.onFocus?.(this);
   }
   scrollIntoView(): void {
     if (this.isConnected) this.scrolled = true;
@@ -314,9 +323,16 @@ export const answerData = (data: unknown) => ({ content: [{ type: 'text', text: 
 export const openerResult = (data: Record<string, unknown>) => ({ content: [], _meta: { [PAGE_TOKEN_KEY]: 'key-from-opener' }, structuredContent: data });
 
 // hostCapabilities: what the stand-in chat app says it can do ({ message: {} }, { openLinks: {} }); hostAnswer: what
-// it answers a ui/message or ui/open-link with.
-export const runPage = (definition: PageDefinition, answer: Answer, opened: Record<string, unknown>, hostCapabilities: Record<string, unknown> = {}, hostAnswer: unknown = {}) => {
-  const page = new FakeNode('main');
+// it answers a ui/message or ui/open-link with; toolInput: the words the model opened the page with, sent as tool-input
+// before the result when given (#1406).
+export const runPage = (definition: PageDefinition, answer: Answer, opened: Record<string, unknown>, hostCapabilities: Record<string, unknown> = {}, hostAnswer: unknown = {}, toolInput?: Record<string, unknown>) => {
+  // like a browser: one node has focus; once it leaves the page, the body has it (#1407 review)
+  let active: FakeNode | null = null;
+  const own = (node: FakeNode): FakeNode => Object.assign(node, { onFocus: (focused: FakeNode) => { active = focused; } });
+  // the page region's height, and the height Back holds it at while the page under it loads
+  const page = own(new FakeNode('main')) as FakeNode & { style: { minHeight: string }; offsetHeight: number };
+  page.style = { minHeight: '' };
+  page.offsetHeight = 640;
   page.root = true;
   const calls: ToolCall[] = [];
   const sent: Array<Record<string, unknown>> = [];
@@ -327,6 +343,7 @@ export const runPage = (definition: PageDefinition, answer: Answer, opened: Reco
       setTimeout(() => {
         const reply = (result: unknown) => onMessage({ source: parent, data: { jsonrpc: '2.0', id: message.id, result } });
         if (message.method === 'ui/initialize') reply({ protocolVersion: '2026-01-26', hostInfo: { name: 'Fake chat' }, hostCapabilities, hostContext: {} });
+        if (message.method === 'ui/notifications/initialized' && toolInput !== undefined) onMessage({ source: parent, data: { jsonrpc: '2.0', method: 'ui/notifications/tool-input', params: { arguments: toolInput } } });
         if (message.method === 'ui/notifications/initialized') onMessage({ source: parent, data: { jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: opened } });
         if (message.method === 'ui/message' || message.method === 'ui/open-link') reply(hostAnswer);
         if (message.method === 'tools/call') {
@@ -340,15 +357,25 @@ export const runPage = (definition: PageDefinition, answer: Answer, opened: Reco
   const root = new FakeNode('html') as FakeNode & { style: { setProperty: () => void } };
   root.style = { setProperty: () => {} };
   const window: Record<string, unknown> = { parent, addEventListener: (_type: string, handler: (event: unknown) => void) => { onMessage = handler; } };
+  // #1406: the frame around #page a page opened in place changes: the bar's page name, the title, each page's styles
+  const html = definition.html();
+  const bar = own(new FakeNode('span', /<span id="wf-section">([^<]*)<\/span>/.exec(html)?.[1] ?? ''));
+  bar.root = true;
+  const body = new FakeNode('body');
+  body.root = true;
+  const styles = [...html.matchAll(/<style data-page="([^"]*)"( media="not all")?>/g)].map((match) => ({ page: match[1], media: match[2] ? 'not all' : '', getAttribute: (name: string) => (name === 'data-page' ? match[1] : null) }));
   const document = {
-    getElementById: (id: string) => (id === 'page' ? page : null),
-    createElement: (tag: string) => new FakeNode(tag),
+    title: /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '',
+    getElementById: (id: string) => (id === 'page' ? page : id === 'wf-section' ? bar : null),
+    querySelectorAll: (selector: string) => (selector === 'style[data-page]' ? styles : []),
+    createElement: (tag: string) => own(new FakeNode(tag)),
     createTextNode: (text: string) => new FakeNode('#text', text),
     documentElement: root,
-    body: new FakeNode('body'),
+    body,
+    get activeElement(): FakeNode { return active?.isConnected ? active : body; },
   };
   const context = vm.createContext({ window, document, setTimeout, clearTimeout, Map, Promise, Object, Array, String, Math, Error, RegExp, Date, JSON, isFinite, isNaN });
-  for (const script of [...definition.html().matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])) vm.runInContext(script, context);
+  for (const script of [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])) vm.runInContext(script, context);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
   const buttons = () => page.all().filter((node) => node.tagName === 'button');
   const button = (label: string) => {
@@ -363,7 +390,9 @@ export const runPage = (definition: PageDefinition, answer: Answer, opened: Reco
   };
   const fieldOf = (id: string) => page.all().find((node) => node.className.split(' ').includes('field') && node.children.some((child) => child.attrs.id === id));
   const messages = (method: string) => sent.filter((message) => message.method === method).map((message) => message.params as Record<string, unknown>);
-  return { page, calls, sent, settle, buttons, button, control, fieldOf, messages };
+  // a notification from the chat app, as it would send one
+  const notify = (method: string, params: unknown) => onMessage({ source: parent, data: { jsonrpc: '2.0', method, params } });
+  return { page, calls, sent, settle, buttons, button, control, fieldOf, messages, bar, styles, document, notify };
 };
 
 // The page's own script: the last script in the page, after the frame's.

@@ -2,7 +2,10 @@ import { NOTE_NO_PAGE, noteDraft, saveNoteFromPage } from '../../pages-data/note
 import { clientSourceFor, loadClient, openClient, summaryOf, summaryWithoutPage, type ClientKind, type ClientPageData } from '../../pages-data/client.ts';
 import { ToolError } from '../../tools.ts';
 import { notFoundAs } from '../../pages-data/wrong-kind.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
+import { CHECK_VIEW } from './check.ts';
+import { EDIT_VIEW } from './edit.ts';
+import { FAMILY_VIEW } from './family.ts';
 import type { PageAnswer, PageDefinition } from '../registry.ts';
 
 // #1307 client page, on the #1305 frame: one client's profile (person or company), their documents by year,
@@ -76,9 +79,15 @@ const SCRIPT = `(function () {
     });
   };
 
-  var askButton = function (status, label, words, primary) {
+  // #1406: Family, Edit details and Check open their page here first, in place, through the page's own tool call (no
+  // sentence to the chat); the sentence only where that cannot happen. The openers are written out: family.ts
+  // imports this file too.
+  var askButton = function (status, label, words, primary, open) {
     var button = r.el('button', { className: primary ? 'pri' : '', text: label, attrs: { type: 'button' } });
-    return r.guard(button, function () { return askChat(status, words); });
+    var inPlace = window.wfInPlace;
+    return r.guard(button, function () {
+      return (inPlace && open ? inPlace.open(open.opener, open.args, button) : Promise.reject()).catch(function () { return askChat(status, words); });
+    });
   };
 
   var cell = function (value) {
@@ -199,12 +208,12 @@ const SCRIPT = `(function () {
     var buttons = [
       // #1323: a company's Family is its owners' family (the family tree takes a company's name)
       client.kind === 'company'
-        ? askButton(status, 'Owners’ family', 'Show the family that owns the company ' + client.name + '.', false)
-        : askButton(status, 'Family', 'Show the family of ' + client.name + '.', false),
-      askButton(status, 'Edit details', 'Edit the details of ' + client.name + '.', false),
+        ? askButton(status, 'Owners’ family', 'Show the family that owns the company ' + client.name + '.', false, { opener: 'wealflow_family_tree', args: { clientId: client.id } })
+        : askButton(status, 'Family', 'Show the family of ' + client.name + '.', false, { opener: 'wealflow_family_tree', args: { clientId: client.id } }),
+      askButton(status, 'Edit details', 'Edit the details of ' + client.name + '.', false, { opener: 'wealflow_edit_client', args: { client: client.id } }),
     ];
     if (client.waiting > 0) {
-      buttons.push(askButton(status, 'Check ' + plural(client.waiting, 'line', 'lines'), 'Show the lines to check for ' + client.name + '.', true));
+      buttons.push(askButton(status, 'Check ' + plural(client.waiting, 'line', 'lines'), 'Show the lines to check for ' + client.name + '.', true, { opener: 'wealflow_check_values', args: { client: client.id } }));
     }
     var documents = client.documents.length === 0
       ? r.el('p', { className: 'm pad', text: 'No documents yet. Upload them on the WealFlow dashboard.' })
@@ -268,12 +277,15 @@ const answerOf = (data: ClientPageData): PageAnswer => ({ text: summaryOf(data),
 
 const isKind = (value: unknown): value is ClientKind => value === 'person' || value === 'company';
 
+// #1406: what another page needs to open this one in place, and the pages it opens
+export const CLIENT_VIEW: PageShell = { section: 'Client', script: SCRIPT, css: CSS, opener: SHOW_CLIENT_TOOL, opens: () => [FAMILY_VIEW, EDIT_VIEW, CHECK_VIEW] };
+
 export const CLIENT_PAGE: PageDefinition = {
   uri: CLIENT_PAGE_URI,
   name: 'WealFlow client',
   description: "One client's profile, documents by year and key T1 and NOA values.",
   enabled: clientPageEnabled,
-  html: () => pageHtml({ section: 'Client', script: SCRIPT, css: CSS, opener: SHOW_CLIENT_TOOL }),
+  html: () => pageHtml(CLIENT_VIEW),
   opener: {
     name: SHOW_CLIENT_TOOL,
     description: "Show one client's WealFlow page: profile, documents by year, key T1/NOA values and notes. "

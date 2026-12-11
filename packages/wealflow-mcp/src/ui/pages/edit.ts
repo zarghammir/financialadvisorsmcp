@@ -16,7 +16,7 @@ import {
 import { clientSourceFor, findOneClient, pickMessage, UUID } from '../../pages-data/client.ts';
 import { notFoundAs, NO_LONGER_HERE } from '../../pages-data/wrong-kind.ts';
 import type { ToolInputProperty } from '../../tools.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
 import type { PageDefinition } from '../registry.ts';
 
 // #1309 Edit: change a client's details or fix a stored value, in the chat. The model may pass the change the advisor
@@ -371,12 +371,15 @@ export const EDIT_SIN_ASKED = 'A SIN is never shown or changed from the chat, so
   + 'For any other change, open Edit again without the SIN.';
 const sinAsked = (args: Record<string, unknown>): boolean => [args.line, args.form].some((said) => typeof said === 'string' && asksForSin(said));
 
+// #1406: what another page needs to open this one in place
+export const EDIT_VIEW: PageShell = { section: 'Edit', script: SCRIPT, css: CSS, opener: EDIT_OPEN_TOOL };
+
 export const EDIT_PAGE: PageDefinition = {
   uri: EDIT_PAGE_URI,
   name: 'WealFlow Edit',
   description: "Change a client's details or fix a stored value, in the chat. Nothing saves until the advisor presses Save changes.",
   enabled: isOn,
-  html: () => pageHtml({ section: 'Edit', script: SCRIPT, css: CSS, opener: EDIT_OPEN_TOOL }),
+  html: () => pageHtml(EDIT_VIEW),
   opener: {
     name: EDIT_OPEN_TOOL,
     description: "Open the Edit page for one client (rename them, change their date of birth, marital status, email, phone or address; "

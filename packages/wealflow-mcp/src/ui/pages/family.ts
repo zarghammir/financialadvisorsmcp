@@ -7,12 +7,14 @@ import { UUID } from '../../finder.ts';
 import { maskSin, sinShaped } from '../../mask.ts';
 import { clientSourceFor, findOneClient } from '../../pages-data/client.ts';
 import type { ServerContext } from '../../tools.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
+import { CLIENT_VIEW } from './client.ts';
+import { NEW_CLIENT_VIEW } from './new-client.ts';
 import type { PageDefinition } from '../registry.ts';
 
 // #1308 Family tree page: the client's spouse, dependants and companies (with ownership where stored),
-// from the family ties and Schedule 50 owners already in WealFlow. A member opens by asking Claude in the chat
-// (MCP Apps ui/message), or the page says what to ask. #1370: "Link a person" links a client already in WealFlow as
+// from the family ties and Schedule 50 owners already in WealFlow. A member opens in place (#1406), or else by asking
+// Claude in the chat (MCP Apps ui/message), or the page says what to ask. #1370: "Link a person" links a client already in WealFlow as
 // this client's spouse, child, parent or other dependant, after a confirm (pages-data/family-link.ts). It never merges
 // two clients and never makes one. With the CRM it waits for the shared CRM action list (#1293): the button shows as
 // coming soon and cannot be pressed (#1325).
@@ -75,6 +77,13 @@ const SCRIPT = `(function () {
       .map(function (part) { return part.charAt(0).toUpperCase(); }).join('');
   };
 
+  // #1406: a member, or New client, opens here first, in place, through the page's own tool call (no sentence to the
+  // chat). The openers are written out: client.ts and new-client.ts import this file too.
+  var inPlace = function (opener, args, button, otherwise) {
+    var pages = window.wfInPlace;
+    return (pages ? pages.open(opener, args, button) : Promise.reject()).catch(otherwise);
+  };
+
   // Opening a member asks Claude in the chat; the model gets the name only. If the chat app says no, the page says what to ask.
   var openMember = function (name) {
     say('Asking Claude to open ' + name + '...');
@@ -90,7 +99,7 @@ const SCRIPT = `(function () {
       r.el('span', { className: 'who' }, [r.el('span', { className: 'n', text: name }), r.el('span', { className: 'r', text: words })]),
       r.el('span', { className: 'chev', text: '\\u203a', attrs: { 'aria-hidden': 'true' } }),
     ]);
-    return r.guard(button, function () { return openMember(name); });
+    return r.guard(button, function () { return inPlace('wealflow_show_client', { client: name }, button, function () { return openMember(name); }); });
   };
 
   // #1370 Link a person. With the CRM linking waits for the shared CRM action list: shown, so the advisor knows it is
@@ -138,6 +147,14 @@ const SCRIPT = `(function () {
   // New client is the way to add someone new: the page asks the chat, or says what to type.
   var askNewClient = function () {
     var name = String(link.name || '').trim();
+    var parts = name === '' ? [] : name.split(/\\s+/);
+    var asked = { clientKind: 'person' };
+    if (parts.length > 0) asked[parts.length === 1 ? 'firstName' : 'lastName'] = parts[parts.length - 1];
+    if (parts.length > 1) asked.firstName = parts.slice(0, -1).join(' ');
+    return inPlace('wealflow_new_client', asked, newClientButton, function () { return sendNewClient(name); });
+  };
+  var newClientButton = null;
+  var sendNewClient = function (name) {
     var words = 'Make a new WealFlow client' + (name === '' ? '' : ' named ' + name) + '.';
     var typeIt = function () { link.answer = { state: 'refused', message: 'To add someone new, type this in the chat: \u201c' + words + '\u201d Nothing was changed.' }; draw(); };
     var capabilities = w.host && w.host.capabilities;
@@ -167,7 +184,7 @@ const SCRIPT = `(function () {
       ]);
     }
     var first = tree && tree.rows ? (tree.rows.map(function (row) { return row.members.filter(function (m) { return m.isClient; })[0]; }).filter(Boolean)[0] || {}).name : '';
-    var select = r.el('select', { attrs: { id: 'link-relation' } }, (link.relation === '' ? [{ key: '', label: 'Choose\u2026' }].concat(RELATIONS) : RELATIONS).map(function (choice) { return r.el('option', { text: choice.label, attrs: { value: choice.key } }); }));
+    var select = r.el('select', { attrs: { id: 'link-relation' } }, (link.relation === '' ? [{ key: '', label: 'Choose\\u2026' }].concat(RELATIONS) : RELATIONS).map(function (choice) { return r.el('option', { text: choice.label, attrs: { value: choice.key } }); }));
     select.value = link.relation;
     select.addEventListener('change', function () { link.relation = select.value; });
     controls.relation = select;
@@ -189,6 +206,7 @@ const SCRIPT = `(function () {
       ]);
     }));
     var newClient = answer && answer.newClient ? r.guard(r.el('button', { text: 'New client', attrs: { type: 'button' } }), askNewClient) : null;
+    newClientButton = newClient;
     return r.el('section', { className: 'linkp', attrs: { 'aria-label': 'Link a person' } }, [
       r.el('h2', { text: 'Link a person' + (first ? ' to ' + first : '') }),
       r.el('div', { className: 'lgrid' }, [
@@ -364,12 +382,15 @@ const linkAsked = async (args: Record<string, unknown>, client: string, context:
   return linkFor(context, { client, relative: person, relation: args.relation });
 };
 
+// #1406: what another page needs to open this one in place, and the pages it opens
+export const FAMILY_VIEW: PageShell = { section: 'Family', script: SCRIPT, css: CSS, opener: FAMILY_OPEN_TOOL, opens: () => [CLIENT_VIEW, NEW_CLIENT_VIEW] };
+
 export const FAMILY_PAGE: PageDefinition = {
   uri: FAMILY_PAGE_URI,
   name: 'WealFlow family tree',
   description: 'A client\'s spouse, dependants and companies, from the family ties already in WealFlow.',
   enabled: (env) => env[PAGES_FLAG] === '1' || isDemo(env),
-  html: () => pageHtml({ section: 'Family', script: SCRIPT, css: CSS, opener: FAMILY_OPEN_TOOL }),
+  html: () => pageHtml(FAMILY_VIEW),
   opener: {
     name: FAMILY_OPEN_TOOL,
     description: 'Show one client\'s family tree: spouse, dependants and companies. Give the client id, or the name of a person or a '
