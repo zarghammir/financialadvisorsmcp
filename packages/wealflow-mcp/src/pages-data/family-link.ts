@@ -6,7 +6,7 @@ import { sinShaped } from '../mask.ts';
 import { checkPageKey, issuePageKey } from '../page-key.ts';
 import { demoPersonRecords } from '../ui/demo/client.ts';
 import { demoFamily } from '../ui/demo/family.ts';
-import { apart, clientName, clientSourceFor, clientsNamed, findOneClient, howManyMatch, pickMessage, withIgnored, type ClientMatch } from './client.ts';
+import { apart, clientName, clientSourceFor, clientsNamed, didYouMean, findOneClient, howManyMatch, pickMessage, withIgnored, type ClientMatch } from './client.ts';
 import { isEditDemo } from './edit.ts';
 import { ageOn } from './family.ts';
 
@@ -139,10 +139,17 @@ const refused = (message: string, extra: Partial<LinkAnswer> = {}): LinkAnswer =
 type Found = { one: ClientMatch } | { answer: LinkAnswer };
 
 // One client from a name or an id, by the one finder. Several: the advisor picks; none: the close names and New client.
-const findOne = async (config: WealFlowConfig, env: Record<string, string | undefined>, asked: string, who: string): Promise<Found> => {
+// #1404 (F4): the person to link is never offered as the client themselves ("Did you mean Wei Chen?" when linking a
+// relative of Wei's): own is the client already found, left out of the close names and of a one-name guess
+const findOne = async (config: WealFlowConfig, env: Record<string, string | undefined>, asked: string, who: string, own?: ClientMatch): Promise<Found> => {
   const found = await findOneClient(clientSourceFor(config, env), asked);
   if (found.found === 'none') {
-    return { answer: refused(`${found.message} ${NEW_CLIENT_HINT} ${NOTHING}`, { choices: found.suggestions, newClient: true }) };
+    const choices = found.suggestions.filter((match) => match.id !== own?.id);
+    const message = choices.length === found.suggestions.length ? found.message : found.message.replace(didYouMean(found.suggestions), didYouMean(choices));
+    return { answer: refused(`${message} ${NEW_CLIENT_HINT} ${NOTHING}`, { choices, newClient: true }) };
+  }
+  if (found.found === 'pick' && found.partial && found.matches[0]?.id === own?.id) {
+    return { answer: refused(`${didYouMean([])} ${NEW_CLIENT_HINT} ${NOTHING}`, { choices: [], newClient: true }) };
   }
   if (found.found === 'pick') {
     const words = found.partial ? pickMessage(found) : withIgnored(howManyMatch(found, { names: true, ask: `Ask the advisor which one is the ${who}.` }), found.ignored);
@@ -214,7 +221,7 @@ export const linkFamily = async (config: WealFlowConfig, ask: LinkAsk, options: 
   const clientFound = await findOne(config, env, clientAsked, 'client');
   // several or none: the relation asked stays with the answer, so a client chosen next is linked as asked
   if ('answer' in clientFound) return { ...clientFound.answer, relation };
-  const relativeFound = await findOne(config, env, relativeAsked, 'person to link');
+  const relativeFound = await findOne(config, env, relativeAsked, 'person to link', clientFound.one);
   if ('answer' in relativeFound) return { ...relativeFound.answer, relation };
   const client = clientFound.one;
   const relative = relativeFound.one;

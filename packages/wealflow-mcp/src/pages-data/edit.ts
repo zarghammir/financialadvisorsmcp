@@ -1,4 +1,4 @@
-import { neverRead } from '../client-values.ts';
+import { neverRead, readLineWords, readYearWords } from '../client-values.ts';
 import { isDemoMode, type WealFlowConfig } from '../config.ts';
 import { readFiltered, type RawRecord } from '../crm.ts';
 import {
@@ -213,17 +213,25 @@ const valuesOf = async (source: ClientSource, scope: EditScope, demo: boolean): 
 
 const words = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word !== '');
 
-// The values a line ("15000", "total income"), form (T1, NOA, T2) and year point at.
-export const matchValues = (values: readonly EditValue[], ask: ValueAsk): string[] => {
+// The values a line ("15000", "total income"), form (T1, NOA, T2) and year point at. #1381: the year and the line are
+// read by the values read's own readers (client-values.ts): "FY2024", "two years ago", two years, a French line name,
+// a typo, an old three-digit code. A year that is no year narrows nothing (the opener says so).
+export const matchValues = (values: readonly EditValue[], ask: ValueAsk, kind: ClientKind = 'person', now = new Date()): string[] => {
   const line = (ask.line ?? '').trim();
   const form = (ask.form ?? '').trim().toUpperCase();
   const year = (ask.year ?? '').trim();
   if (line === '' && form === '' && year === '') return [];
+  const yearRead = readYearWords(year, now);
+  const years = 'years' in yearRead ? yearRead.years.map(String) : yearRead.notYear === 'digits' ? [year] : [];
+  // #1381 review: two years asked pick no value; the advisor picks one year's value on the page
+  if (years.length > 1) return [];
+  const lineRead = line === '' ? undefined : readLineWords(kind, line, now);
   return values.filter((value) => {
     if (value.hidden) return false;
-    if (year !== '' && value.year !== year) return false;
+    if (years.length > 0 && !years.includes(value.year)) return false;
     if (form !== '' && !value.form.toUpperCase().startsWith(`${form} `)) return false;
     if (line === '') return true;
+    if (lineRead?.read === 'line' && lineRead.codes.includes(value.code)) return true;
     if (/^\d+$/.test(line)) return value.code === line;
     const asked = words(line);
     const named = words(value.name);
@@ -232,12 +240,13 @@ export const matchValues = (values: readonly EditValue[], ask: ValueAsk): string
 };
 
 // #1366: a four-digit year asked that no value on file has (a typo, "2205"): says so and names the years that are.
-// null when the year is on file, or none was asked, or nothing is on file.
+// null when the year is on file, or none was asked, or nothing is on file. #1404 (F3): "That year", as the values read
+// and Reject say it: the digits typed are never said back
 export const missingYearNote = (values: readonly EditValue[], ask: ValueAsk, name: string): string | null => {
   const year = (ask.year ?? '').trim();
   const years = [...new Set(values.filter((value) => !value.hidden).map((value) => value.year))].sort().reverse();
   if (!/^\d{4}$/.test(year) || years.length === 0 || years.includes(year)) return null;
-  return `${year} is not a tax year on file for ${name}. Tax years on file: ${andList(years)}.`;
+  return `That year is not a tax year on file for ${name}. Tax years on file: ${andList(years)}.`;
 };
 
 const latestStamp = (form: Pick<EditForm, 'details' | 'values'>): string | undefined => {
@@ -274,7 +283,7 @@ export const loadEditForm = async (
     };
   });
   const values = await valuesOf(source, { kind: scope.kind, id }, demo);
-  const match = matchValues(values, ask);
+  const match = matchValues(values, ask, scope.kind);
   const notes: string[] = [];
   const asked = [ask.line, ask.form, ask.year].some((item) => (item ?? '').trim() !== '');
   const name = clientName(scope.kind, record);
@@ -290,18 +299,16 @@ export const lastChanged = (form: EditForm): string | undefined => latestStamp(f
 
 // ---- what the model proposed ----
 
-// yearSaid (#1366): "last year" or "this year" as the model passed it, read as the year in ask.year.
-export type Proposal = { details: Partial<Record<DetailKey, string>>; value?: string; ask: ValueAsk; left: string[]; yearSaid?: string };
+// yearSaid (#1366): "last year" or "this year" as the model passed it, read as the year in ask.year (#1381: "FY2024",
+// "two years ago", "l'an dernier", or two years, kept as the years read: "2024 and 2025"). yearUnread: words that are
+// no year, which narrow nothing.
+export type Proposal = { details: Partial<Record<DetailKey, string>>; value?: string; ask: ValueAsk; left: string[]; yearSaid?: string; yearUnread?: string };
 
-// #1366: "this year" and "last year" are counted from today's calendar year, as the values read counts them
-// (client-values.ts), and said back with the year they were read as.
-const RELATIVE_YEARS: ReadonlyArray<{ pattern: RegExp; back: number }> = [
-  { pattern: /^(?:this|current)\s+(?:tax\s+)?year$/i, back: 0 },
-  { pattern: /^(?:last|previous|prior)\s+(?:tax\s+)?year$/i, back: 1 },
-];
+// #1366: "this year" and "last year" are counted from today's calendar year, and said back with the year they were read
+// as. #1381: by the values read's own year reader (client-values.ts readYearWords), not a copy of it.
 export const relativeYear = (text: string, now = new Date()): string | null => {
-  const found = RELATIVE_YEARS.find(({ pattern }) => pattern.test(text.trim().replace(/\s+/g, ' ')));
-  return found === undefined ? null : String(now.getFullYear() - found.back);
+  const read = readYearWords(text, now);
+  return 'years' in read && read.years.length > 0 && read.years.join(' and ') !== text.trim() ? read.years.join(' and ') : null;
 };
 
 const DETAIL_ARGS: readonly DetailKey[] = ['firstName', 'lastName', 'companyName', 'dateOfBirth', 'taxYearEnd', 'maritalStatus', 'email', 'phone', 'address', 'city', 'province'];
@@ -339,17 +346,20 @@ export const proposalFrom = (args: Record<string, unknown>, kind: ClientKind, no
     else if (typeof raw === 'number' && Number.isInteger(raw)) ask[key] = String(raw);
   }
   let yearSaid: string | undefined;
+  let yearUnread: string | undefined;
   const counted = ask.year === undefined ? null : relativeYear(ask.year, now);
   if (counted !== null && ask.year !== undefined) {
     yearSaid = ask.year;
     ask.year = counted;
+  } else if (ask.year !== undefined && 'notYear' in readYearWords(ask.year, now) && !/^\d{4}$/.test(ask.year)) {
+    yearUnread = ask.year;
   }
   let value: string | undefined;
   if (rawValue !== '') {
     if (looksLikeSin(rawValue)) left.push('the new value (it looked like a SIN)');
     else value = rawValue;
   }
-  return { details, ...(value === undefined ? {} : { value }), ask, left, ...(yearSaid === undefined ? {} : { yearSaid }) };
+  return { details, ...(value === undefined ? {} : { value }), ask, left, ...(yearSaid === undefined ? {} : { yearSaid }), ...(yearUnread === undefined ? {} : { yearUnread }) };
 };
 
 // ---- checking what was typed ----
@@ -436,6 +446,14 @@ const CHOICE_WORDS: Readonly<Record<string, string>> = {
   'yukon': 'YT',
   'northwest territories': 'NT',
   'nunavut': 'NU',
+  // #1381: the provinces' French names (the others are the same in both languages)
+  'colombie britannique': 'BC',
+  'nouveau brunswick': 'NB',
+  'nouvelle ecosse': 'NS',
+  'ile du prince edouard': 'PE',
+  'terre neuve': 'NL',
+  'terre neuve et labrador': 'NL',
+  'territoires du nord ouest': 'NT',
 };
 const choiceOf = (field: FieldSpec, value: string): string | null => {
   const choices = field.choices ?? [];
@@ -672,10 +690,18 @@ export const editOpenText = (form: EditForm, proposal: Proposal): string => {
   const left = [...proposal.left, ...missing.map((label) => `${label} (WealFlow has no such field yet)`)];
   if (left.length > 0) parts.push(`Left out: ${left.join(', ')}.`);
   // #1366: "last year" said back as the year it was read as; a year not on file named, with the years that are
-  if (proposal.yearSaid !== undefined && proposal.ask.year !== undefined) parts.push(`"${proposal.yearSaid}" was read as ${proposal.ask.year}.`);
+  // #1381 review: only words are said back ("last year"); typed digits ("FY2024") never are
+  if (proposal.yearSaid !== undefined && proposal.ask.year !== undefined && !/\p{N}/u.test(proposal.yearSaid)) parts.push(`"${proposal.yearSaid}" was read as ${proposal.ask.year}.`);
+  // #1381: words that are no year are said, never blamed on the line; two years ask for one value each
+  if (proposal.yearUnread !== undefined) parts.push('The year asked was not read as a tax year, so values of every year are shown.');
+  const twoYears = (proposal.ask.year ?? '').includes(' and ');
   const yearNote = missingYearNote(form.values, proposal.ask, form.client.name);
   if (yearNote !== null) parts.push(`${yearNote}${proposal.value === undefined ? '' : ' The advisor picks the value on the page.'}`);
-  else if (proposal.value !== undefined && form.match.length !== 1) parts.push(form.match.length === 0 ? 'No stored value matched the line asked for; the advisor picks it on the page.' : 'Several stored values matched; the advisor picks the right one on the page.');
+  else if (proposal.value !== undefined && form.match.length !== 1) {
+    parts.push(twoYears ? 'More than one year was asked: one value is changed at a time, so the advisor picks the year\'s value on the page.'
+      : form.match.length === 0 ? 'No stored value matched the line asked for; the advisor picks it on the page.'
+        : 'Several stored values matched; the advisor picks the right one on the page.');
+  }
   parts.push(form.saving === 'demo'
     ? 'Nothing is saved until the advisor presses Save changes on the page (demo: only the demo changes).'
     : 'Saving from the chat isn\'t connected yet, so the page shows the details read only; the advisor changes them in WealFlow.');
@@ -686,8 +712,10 @@ export const editOpenText = (form: EditForm, proposal: Proposal): string => {
 // what was asked (field names, never values) and where to change it instead.
 export const editTextWithoutPage = (form: EditForm, proposal: Proposal): string => {
   const asked = form.details.filter((detail) => proposal.details[detail.key] !== undefined).map((detail) => detail.label.toLowerCase());
-  if (proposal.value !== undefined) asked.push('a stored value');
-  const what = asked.length === 0 ? `${form.client.name}'s details` : `${form.client.name}'s ${asked.join(', ')}`;
+  // #1404 (F2): "a stored value" is never put after the name's "'s" ("Wei Chen's a stored value")
+  const details = asked.length === 0 ? '' : `${form.client.name}'s ${asked.join(', ')}`;
+  const what = proposal.value === undefined ? details || `${form.client.name}'s details`
+    : details === '' ? `a stored value of ${form.client.name}'s` : `${details} and a stored value`;
   return `This chat app does not show WealFlow pages, so the Edit page cannot open here and nothing was changed. `
     + `The advisor changes ${what} in WealFlow, on the client's page.`;
 };

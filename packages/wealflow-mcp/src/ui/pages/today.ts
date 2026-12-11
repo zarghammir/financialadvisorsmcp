@@ -21,7 +21,7 @@ export const MATCH_SOON = 'Matching from the chat is coming soon. For now, put t
 // What each button asks the chat for. Fixed words, never data.
 export const TODAY_ASKS = {
   read: 'Show me the documents WealFlow read.',
-  check: 'Open WealFlow Check answers.',
+  check: 'Open WealFlow Check values.',
   match: 'Open WealFlow Match for the documents with no client.',
   failed: 'Show me the documents WealFlow could not read.',
   beingRead: 'Show me the documents WealFlow is still reading.',
@@ -104,7 +104,7 @@ const SCRIPT = `(function () {
       row(waiting, plural(waiting, 'Line to check', 'Lines to check'),
         typeof data.linesNote === 'string' ? data.linesNote
           : waiting > 0 ? plural(waiting, 'The reader was unsure about this one.', 'The reader was unsure about these.') : 'None right now.',
-        'Open Check answers', ASKS.check, true),
+        'Open Check values', ASKS.check, true),
       row(unmatched, plural(unmatched, 'Document with no client match', 'Documents with no client match'),
         unmatched > 0 ? (preview(words(data.unmatched), unmatched) || 'Read, but not on a client yet.') : 'None right now.',
         plural(unmatched, 'Match it', 'Match them'), ASKS.match, false, data.matchOpens !== true),

@@ -66,7 +66,7 @@ To make the file yourself instead: in `packages/wealflow-mcp`, run `npm run bund
 
 Tested on a Mac. Windows is not yet tested. Claude Desktop runs the installed file itself; the file asks for Node 22 or newer.
 
-This is a demo. Using it with your own clients and documents is not connected yet.
+This is a demo. Saving to your own clients from the chat is not connected yet.
 
 The file always runs in demo mode: no setting can point it at real clients. Full steps, and how to remove it: [`packages/wealflow-mcp/docs/install-demo.md`](packages/wealflow-mcp/docs/install-demo.md).
 

@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAGE_MIME_TYPE } from '../src/pages.ts';
 import { PAGES } from '../src/ui/pages/index.ts';
-import { DEMO_NOTE, demoNoteHtml } from '../src/ui/frame/shell.ts';
+import { DEMO_NOTE, demoNoteHtml, pageHtml } from '../src/ui/frame/shell.ts';
 import { FRAME_CSS } from '../src/ui/frame/style.ts';
 import { startStdio, withDemoEnv } from './page-harness.ts';
 
@@ -66,6 +66,17 @@ test('#1390 review: the note is escaped like every other word in the page, and s
   assert.doesNotMatch(marked, /<b/, 'no markup from the note');
   // The note today has nothing to escape, so the advisor sees the same words as before.
   assert.equal(demoNoteHtml(), `<p class="demo-note">${DEMO_NOTE}</p>\n`);
+});
+
+test('a made-up note with & and < goes through the whole page builder escaped, never as markup', () => {
+  const demo = { WEALFLOW_MCP_DEMO: '1' };
+  const shell = { section: 'Today', script: 'void 0;' };
+  const html = pageHtml(shell, demo, 'Demo: Chen & Co <b>made up</b>');
+  assert.ok(html.includes('</span></div>\n<p class="demo-note">Demo: Chen &amp; Co &lt;b&gt;made up&lt;/b&gt;</p>\n<main id="page"'), 'escaped, under the bar');
+  assert.doesNotMatch(html, /<b>|Chen & Co/, 'no markup and no bare & from the note');
+  // without the seam, the page is what it always was
+  assert.equal(pageHtml(shell, demo), pageHtml(shell, demo, DEMO_NOTE));
+  assert.equal(pageHtml(shell, {}, 'Demo: Chen & Co <b>made up</b>'), pageHtml(shell, {}), 'never a note in real mode');
 });
 
 // WCAG relative luminance of a #rrggbb colour.

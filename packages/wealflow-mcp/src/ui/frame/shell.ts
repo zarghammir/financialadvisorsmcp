@@ -32,12 +32,13 @@ export type PageShell = {
 // Every WealFlow page is this frame: sealed head, the WealFlow bar, one #page region, the messenger,
 // the text-only render helper, then the page's own script. A </script> inside a page script is refused.
 // The demo flag is read when the page is served (as config.ts reads it), so every page gets the note from here.
-export const pageHtml = (shell: PageShell, env: Record<string, string | undefined> = process.env): string => {
+// noteText exists only so a test can send a note with markup through the whole page; pages never pass it.
+export const pageHtml = (shell: PageShell, env: Record<string, string | undefined> = process.env, noteText: string = DEMO_NOTE): string => {
   for (const code of [shell.script, shell.css ?? '']) {
     if (/<\/(script|style)/i.test(code)) throw new Error('A page script or style may not close its own tag');
   }
   const section = escapeHtml(shell.section);
-  const note = isDemoMode(env) ? demoNoteHtml() : '';
+  const note = isDemoMode(env) ? demoNoteHtml(noteText) : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

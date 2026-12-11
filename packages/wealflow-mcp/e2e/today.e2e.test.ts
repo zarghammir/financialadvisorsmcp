@@ -25,6 +25,7 @@ import type { WealFlowConfig } from '../src/config.ts';
 import type { ServerContext } from '../src/tools.ts';
 import { MATCH_SOON, TODAY_ASKS, TODAY_LOAD_TOOL, TODAY_OPEN_TOOL, TODAY_PAGE, TODAY_PAGE_URI } from '../src/ui/pages/today.ts';
 import { demoToday } from '../src/ui/demo/today.ts';
+import { CHECK_PAGE } from '../src/ui/pages/check.ts';
 import { loadToday } from '../src/pages-data/today.ts';
 
 // What the demo's Today shows when nothing was checked or saved yet (the page tests below only need its shape).
@@ -711,7 +712,7 @@ test('the page shows five rows with their counts, previews as text, and one butt
   assert.ok(!page.all().some((node) => ['img', 'b', 'a', 'script'].includes(node.tagName)), 'no element made from data');
   assert.ok(text.includes('1Document could not be readIt needs a next step from you.'));
   assert.ok(text.includes('2Documents being readNothing to do yet. They move up once read.'));
-  assert.deepEqual(buttons().map((button) => button.textContent), ['Open documents', 'Open Check answers', 'Match it', 'See why', 'See them']);
+  assert.deepEqual(buttons().map((button) => button.textContent), ['Open documents', 'Open Check values', 'Match it', 'See why', 'See them']);
   assert.deepEqual(buttons().map((button) => button.className), ['', 'pri', '', '', '']);
   const call = sent.find((message) => message.method === 'tools/call');
   assert.equal(JSON.stringify(call?.params), JSON.stringify({ name: TODAY_LOAD_TOOL, arguments: { pageToken: 'key-from-opener' } }));
@@ -725,6 +726,18 @@ test('a button asks the chat to open the matching page when the chat app can tak
   const message = sent.find((item) => item.method === 'ui/message');
   assert.equal(JSON.stringify(message?.params), JSON.stringify({ role: 'user', content: [{ type: 'text', text: TODAY_ASKS.check }] }));
   assert.ok(page.textContent.includes(`Sent to the chat: “${TODAY_ASKS.check}”`));
+});
+
+test('the lines button says the name of the page it opens: "Open" and the Check page\'s own title and heading', async () => {
+  const checkHtml = CHECK_PAGE.html();
+  const title = /<title>WealFlow · ([^<]+)<\/title>/.exec(checkHtml)?.[1];
+  assert.equal(title, 'Check values');
+  assert.ok(checkHtml.includes(`r.el('h1', { text: '${title}' })`), 'the page\'s heading is its title');
+  const { settle, buttons } = runToday({ canMessage: true, toolAnswers: [answerWith(TODAY_DEMO)] });
+  await settle();
+  // the button that asks for the lines to check, and the words it sends, both name that page
+  assert.equal(buttons()[1].textContent, `Open ${title}`);
+  assert.equal(TODAY_ASKS.check, `Open WealFlow ${title}.`);
 });
 
 test('without message support, or when the chat app says no, a button shows the next step to type', async () => {

@@ -211,8 +211,8 @@ const MAX_CLIENT_DOCUMENTS = 5000;
 // Reads at once, and one deadline for the whole count, as the Family page has (pages-data/family.ts).
 const READS_AT_ONCE = 4;
 export const COUNT_DEADLINE_MS = 20000;
-export const SERVER_COUNT_NOTE = 'Not every line could be counted, so this is the number of values waiting. Check answers shows the lines.';
-export const PART_COUNT_NOTE = 'Some documents could not be counted line by line, so their values waiting are counted instead. Check answers shows the lines.';
+export const SERVER_COUNT_NOTE = 'Not every line could be counted, so this is the number of values waiting. WealFlow\'s Check answers shows the lines.';
+export const PART_COUNT_NOTE = 'Some documents could not be counted line by line, so their values waiting are counted instead. WealFlow\'s Check answers shows the lines.';
 
 const PERSON_FIELDS = 'id,name,city';
 const COMPANY_FIELDS = 'id,name,address';

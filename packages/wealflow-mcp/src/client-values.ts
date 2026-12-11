@@ -342,6 +342,8 @@ const BN_ASKED_PHRASES: readonly RegExp[] = [
   /\b(?:gst|hst|qst|gst hst|payroll|program) (?:account )?(?:number|numbers|num|no|nr|#)(?![a-z0-9])/,
   // #1365 (from #1366): "payroll account" is the business number's payroll program account, with or without "number"
   /\bpayroll accounts?\b/,
+  // #1381: a program account by its two letters ("RP account" is the payroll account, RT the GST/HST one)
+  /\br[ctpz] (?:program )?accounts?\b/,
   /\bnumero d ?entreprise\b/,
   /\bnumero d ?identification d ?entreprise\b/,
 ];
@@ -472,6 +474,9 @@ const NOT_WORD_AFTER = '(?![\\p{L}\\p{N}])';
 const RELATIVE_YEARS: ReadonlyArray<{ pattern: RegExp; back: number }> = [
   { pattern: new RegExp(`${NOT_WORD_BEFORE}(?:(?:this|current|cette)\\s+(?:tax\\s+)?(?:year|ann[ée]e)(?:['’]?s)?|l?['’]?\\s*ann[ée]e\\s+(?:en\\s+cours|courante))${NOT_WORD_AFTER}`, 'giu'), back: 0 },
   { pattern: new RegExp(`${NOT_WORD_BEFORE}(?:(?:last|previous|prior)\\s+(?:tax\\s+)?year(?:['’]?s)?|(?:l['’]?\\s*)?ann[ée]e\\s+(?:derni[èe]re|pr[ée]c[ée]dente|pass[ée]e))${NOT_WORD_AFTER}`, 'giu'), back: 1 },
+  // #1381: "l'an dernier" and "l'an passé" are last year; "two years ago" ("il y a deux ans") the year before it
+  { pattern: new RegExp(`${NOT_WORD_BEFORE}(?:(?:de|du)\\s+)?(?:l['’]?\\s*)?an\\s+(?:dernier|pass[ée])${NOT_WORD_AFTER}`, 'giu'), back: 1 },
+  { pattern: new RegExp(`${NOT_WORD_BEFORE}(?:(?:two|2)\\s+(?:tax\\s+)?years?\\s+ago|il\\s+y\\s+a\\s+(?:deux|2)\\s+ans)${NOT_WORD_AFTER}`, 'giu'), back: 2 },
 ];
 type RelativeSaid = { said: string; year: number };
 const withRelativeYears = (text: string, now: Date): { text: string; said: RelativeSaid[] } => {
@@ -542,7 +547,7 @@ export const inEnglish = (text: string): string => {
 };
 
 // The words that mean no line filter at all.
-const EVERYTHING: ReadonlySet<string> = new Set(['all', 'everything', 'every', 'anything', 'any', 'file', 'stored']);
+export const EVERYTHING: ReadonlySet<string> = new Set(['all', 'everything', 'every', 'anything', 'any', 'file', 'stored']);
 
 // ---- #1342 review: the words of a question that name a value ----
 
@@ -1163,6 +1168,8 @@ export const SIN_LEFT_OUT = 'A number shaped like a SIN was left out; WealFlow n
 // #1365 (NV30): the mask may also hide a line number typed right before a SIN (it cannot know the line book), so
 // when no line was read the reply says why and how to ask again
 export const SIN_HID_LINE = 'The line could not be read because a number next to it was hidden with the SIN; ask again with only the line code or its name.';
+// #1401: a SIN has nine digits, so words with fewer digits than that cannot hold one
+const mayHoldId = (text: string): boolean => (text.match(/\p{N}/gu) ?? []).length >= 9;
 // #1357: a country said with a line ("US income", "U.S. dividends"): no stored value says which country it came from,
 // so the word is not used, and a note names it: it is never dropped silently. "US" counts in capitals or with full
 // stops; "us" in lower case only right before an income word ("us income"), so "get us the net income" is the pronoun.
@@ -1214,6 +1221,22 @@ const onlyNextYear = (text: string): boolean => text !== '' && text.replace(new 
 export const nextYearNote = (now: Date): string =>
   `Values are read from filed documents, so next year (${now.getFullYear() + 1}) has none yet. The RRSP limit for next year is printed on the notice of assessment: ask for "RRSP limit".`;
 export const NEXT_YEAR_LIMIT = '"Next year" was read as the year after each notice: a notice prints the RRSP limit for the year after its own, so every notice\'s limit is listed, each row with the year it is for.';
+// #1381: "difference between net income and taxable income" asks for both lines: each is given in its own rows.
+const DIFFERENCE = /(?<![\p{L}\p{N}])(?:the\s+)?(?:difference|diff[ée]rence|diff)\s+(?:between|entre)(?![\p{L}\p{N}])/giu;
+const withoutDifference = (text: string): string => text.replace(DIFFERENCE, ' ').replace(/\s+/g, ' ').trim();
+export const DIFFERENCE_NOTE = 'A difference was asked: each line is given in its own rows, with its year and document. Work it out only from rows of the same year and say which rows it comes from.';
+// #1404 (F1): a change in one line between two years typed whole into the line ("how much did total income change from
+// 2024 to 2025", "difference in total income between 2024 and 2025"): the two years are kept as two years asked and
+// the change words go, so the line is read; each year's value is given in its own rows and the note says how to compare
+const YEAR_SPAN = new RegExp(`(?<![\\p{L}\\p{N}])(?:from|between|entre|de)\\s+(?:(?:the\\s+)?(?:tax\\s+)?year\\s+)?(${YEAR_WORD})\\s+(?:to|and|et|[àa])\\s+(?:(?:the\\s+)?(?:tax\\s+)?year\\s+)?(${YEAR_WORD})`, 'giu');
+const CHANGE_WORDS = /(?<![\p{L}\p{N}])(?:how\s+much\s+(?:did|has|have|does|do|had|was|is)|(?:the\s+)?(?:changes?|changed|difference|diff[ée]rence|variation|increased?|decreased?|grew|growth|(?:go|went)\s+(?:up|down))(?:\s+(?:in|of|for|de|du|des))?)(?![\p{L}\p{N}])/giu;
+const yearChangeOut = (text: string): { text: string; found: boolean } => {
+  if (!new RegExp(YEAR_SPAN.source, 'iu').test(text)) return { text, found: false };
+  const spanned = text.replace(YEAR_SPAN, ' $1 $2 ');
+  const out = spanned.replace(CHANGE_WORDS, ' ');
+  return { text: out.replace(/\s+/g, ' ').trim(), found: out !== spanned };
+};
+export const YEAR_CHANGE_NOTE = 'A change between two years was asked: each year\'s value is given in its own rows. Work it out only from rows of the same line, say which rows it comes from, and never add one year to another.';
 // An amount typed into the question ("total income $61,480?") names no line: it is taken out before the words are
 // read, after the SIN mask, and the answer says so.
 const AMOUNT = /(?<![\p{L}\p{N}.,])(?:\$\s*[0-9][0-9,]*(?:\.[0-9]+)?|[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?(?:\s*\$)?|[0-9]+\.[0-9]{2}(?:\s*\$)?|[0-9]+\s*\$)(?![\p{N}])/gu;
@@ -1224,6 +1247,10 @@ export const AMOUNT_LEFT_OUT = 'An amount in the question was not used to find t
 // answer says to type the line number again. Never "not on file", never every value listed.
 const SPACED_CODE = /(?<![\p{L}\p{N}])(?:line|ligne)\s*(?:#|no\.?)?\s*[0-9]{1,3}(?:[ ,\u00a0\u2009\u202f][0-9]{3})+(?![\p{N}])/iu;
 export const SPACED_CODE_NOTE = 'I did not understand the line number: a line number typed with a space or a comma inside it is not read, so nothing was looked up. Ask the advisor to type the line number again with no space or comma in it, or to name the line; never say it is not on file.';
+// #1381: the line asked with nothing but such groups ("15,000", "15 000"), where a tool's line is asked on its own, is
+// the same: never joined, never read, only detected
+// #1381: a reject asked for by a bare "15,000" or "15 000" that reads as no line says the spaced-code hint too
+const SPACED_ALONE = /^\s*(?:#|no\.?)?\s*[0-9]{1,3}(?:[ ,\u00a0\u2009\u202f][0-9]{3})+\s*$/iu;
 const amountsOut = (text: string): { text: string; found: boolean } => {
   const out = text.replace(AMOUNT, ' ');
   return out === text ? { text, found: false } : { text: out.replace(/\s+([?.!,;:])/g, '$1').replace(/\s+/g, ' ').trim(), found: true };
@@ -1294,32 +1321,91 @@ const yearsAsked = (text: string, passed: number | undefined, passedYears: reado
   }
   return yearAsked(text, passed);
 };
-export const answerClientValues = async (source: ValueSource, ask: ClientValuesAsk, deadlineMs = VALUES_DEADLINE_MS, now: Date = new Date()): Promise<ClientValuesAnswer> => {
-  // #1342: a year typed with a full stop or other sign after it ("2025.") is that year.
-  // #1357 review: digits in any script are read as plain digits first, before the SIN mask and before a year or a line
-  // code is read
-  const yearText = plainDigits(ask.year ?? '').trim().replace(/[.,;:!?]+$/, '').trim();
-  // #1365: "next year" passed as the year, "FY2025", and two years ("2024 and 2025", "this year and last year")
-  const nextYearPassed = onlyNextYear(yearText);
-  const yearSaid = withRelativeYears(withoutFiscal(yearText), now);
-  const yearParts = yearSaid.text.split(YEAR_JOINS).filter((part) => part !== '');
-  if (yearText !== '' && !nextYearPassed && (yearParts.length === 0 || !yearParts.every((part) => YEAR_TEXT.test(part)))) {
-    throw new AskError('The year must be a four-digit tax year, such as 2025, or "this year" or "last year" (also "next year", FY2025, or two years such as "2024 and 2025").');
+// ---- #1381: one reader of the year and line words, for client_values, Reject and Edit ----
+
+// The year as passed: four digits, "last year", "two years ago", "l'an dernier", FY2025, two years ("2024 and 2025"),
+// or "next year". notYear: four digits that are no tax year (a typo such as 2205), or words that are no year.
+export type YearsRead = { years: number[]; said: RelativeSaid[]; next: boolean } | { notYear: 'digits' | 'words' };
+export const readYearWords = (asked: string, now: Date = new Date()): YearsRead => {
+  // #1342: a year typed with a full stop or other sign after it ("2025.") is that year; digits in any script are plain
+  const text = plainDigits(asked).trim().replace(/[.,;:!?]+$/, '').trim();
+  if (onlyNextYear(text)) return { years: [], said: [], next: true };
+  const counted = withRelativeYears(withoutFiscal(text), now);
+  const parts = counted.text.split(YEAR_JOINS).filter((part) => part !== '');
+  if (text !== '' && (parts.length === 0 || !parts.every((part) => YEAR_TEXT.test(part)))) {
+    return { notYear: parts.length === 1 && /^[0-9]{4}$/.test(parts[0]) ? 'digits' : 'words' };
   }
-  const passedYears = nextYearPassed ? [] : [...new Set(yearParts.map(Number))];
+  return { years: [...new Set(parts.map(Number))], said: counted.said, next: false };
+};
+export const notTaxYearNote = (yearsOnFile: readonly number[]): string =>
+  `The year asked is not a tax year on file for this client${yearsOnFile.length === 0 ? '' : `: its documents are for ${yearsOnFile.join(', ')}`}. Ask the advisor which year they meant; never say the value is not on file.`;
+const yearsOnFileOf = (documents: readonly RawRecord[]): number[] =>
+  [...new Set(documents.filter((document) => textOf(document.status) !== 'REJECTED').flatMap((document) => yearOf(document.year) ?? []))].sort((left, right) => right - left);
+
+// The line asked, as the values read takes it: a code (an old three-digit one too), a line's name in English or French,
+// a typo one letter off, two lines joined. spaced: a code typed with a space or comma (never joined); sin: a SIN was in
+// it (never read); everything: no line, every one; none: no line understood. years: those said in words beside the line
+// ("last year"); extra: a number typed beside the line code that is not it (a year, an amount, another number).
+export type LineWords = { read: 'line'; codes: string[]; fields: string[]; years: number[]; extra: boolean } | { read: 'spaced' | 'sin' | 'everything' | 'none' };
+export const readLineWords = (kind: ClientKind, asked: string, now: Date = new Date()): LineWords => {
+  const typed = withoutDifference(plainDigits(asked).trim());
+  const counted = withRelativeYears(typed, now);
+  // #1401: with fewer than nine digits typed no SIN can be in the words, so the SIN shape is checked on the text as
+  // typed, before "last year" is swapped into digits (a line code beside that year is no SIN); with nine or more, as
+  // before, after the swap
+  const loose = !mayHoldId(typed);
+  const checked = loose ? typed : counted.text;
+  if (maskSin(checked) !== checked) return { read: 'sin' };
+  if (SPACED_CODE.test(counted.text)) return { read: 'spaced' };
+  // and the typed digits without the year words, so "2 years ago" names a year, not a number beside the line
+  const bare = loose ? RELATIVE_YEARS.reduce((text, { pattern }) => text.replace(pattern, ' '), typed.normalize('NFC')).replace(/\s+/g, ' ').trim() : counted.text;
+  const field = splitYears(amountsOut(withoutFiscal(counted.text)).text).field;
+  const words = wordsAsked(field);
+  if (words.words.length > 0 && words.words.every((word) => EVERYTHING.has(word))) return { read: 'everything' };
+  const line = lineAskedOf(kind, words) ?? joinedLinesOf(kind, field, NO_NAMES) ?? nearestLine(kind, words, NO_NAMES);
+  const codes = (line?.target.codes ?? []).filter((code) => realCode(kind, code));
+  return line === undefined || codes.length + line.target.fields.length === 0 ? { read: SPACED_ALONE.test(bare) ? 'spaced' : 'none' } : {
+    read: 'line', codes, fields: [...line.target.fields], years: counted.said.map((one) => one.year),
+    // a form's own digits (T4, T1) are part of a word, not a number beside the line
+    extra: (withoutFiscal(loose ? bare : plainDigits(asked)).match(/(?<!\p{L})[0-9]+(?!\p{L})/gu) ?? []).some((run) => !codes.includes(run) && !codes.includes(`${run}00`)),
+  };
+};
+
+export const answerClientValues = async (source: ValueSource, ask: ClientValuesAsk, deadlineMs = VALUES_DEADLINE_MS, now: Date = new Date()): Promise<ClientValuesAnswer> => {
+  // #1357 review: digits in any script are read as plain digits first, before the SIN mask and before a year or a line
+  // code is read. #1365: "next year" passed as the year, "FY2025", and two years ("2024 and 2025", "this year and last
+  // year"); #1381: read by the one year reader Reject and Edit use too. A four-digit typo (2205) is said not to be a tax
+  // year on file, once the client's documents are known.
+  const yearRead = readYearWords(ask.year ?? '', now);
+  if ('notYear' in yearRead && yearRead.notYear === 'words') {
+    throw new AskError('The year must be a four-digit tax year, such as 2025, or "this year" or "last year" (also "next year", "two years ago", FY2025, or two years such as "2024 and 2025").');
+  }
+  const typoYear = 'notYear' in yearRead;
+  const nextYearPassed = 'next' in yearRead && yearRead.next;
+  const passedYears = 'years' in yearRead ? yearRead.years : [];
   const lineText = plainDigits(ask.line ?? '').trim();
-  const compareLast = comparesLastYear(lineText);
-  const lineSaid = withRelativeYears(compareLast ? withoutCompareLast(lineText) : lineText, now);
+  // #1381: "difference between X and Y" asks for both lines
+  const differenceAsked = withoutDifference(lineText) !== lineText;
+  const lineWords = withoutDifference(lineText);
+  const compareLast = comparesLastYear(lineWords);
+  const typedLine = compareLast ? withoutCompareLast(lineWords) : lineWords;
   const passed = passedYears.length === 1 ? passedYears[0] : undefined;
   // #1342 review: a SIN typed into the line is masked before a year, a line code or a word is read from it, so none of
-  // its digits is ever read as a line code or a year, or said back
-  const maskedLine = maskSin(lineSaid.text);
-  const sinLeftOut = maskedLine !== lineSaid.text;
+  // its digits is ever read as a line code or a year, or said back. #1401: with fewer than nine digits typed (no SIN
+  // can be in them) it is masked as typed, before "last year" is swapped into digits, so a line code beside that year
+  // is not taken for a SIN; with nine or more, as before, after the swap
+  const loose = !mayHoldId(typedLine);
+  const lineSaid = withRelativeYears(loose ? maskSin(typedLine) : typedLine, now);
+  const maskedSaid = loose ? lineSaid.text : maskSin(lineSaid.text);
+  const sinLeftOut = loose ? maskSin(typedLine) !== typedLine : maskedSaid !== lineSaid.text;
+  // #1404 (F1): "change in total income from 2024 to 2025" is the line in two years (only where no SIN can be typed)
+  const yearChange = loose ? yearChangeOut(maskedSaid) : { text: maskedSaid, found: false };
+  const maskedLine = yearChange.text;
   // #1365: after the mask, "FY2025" is 2025 and an amount typed in the question is taken out
   const amounts = amountsOut(withoutFiscal(maskedLine));
   let asked = yearsAsked(amounts.text, passed, passedYears);
   const nextYearSaid = nextYearPassed || saysNextYear(maskedLine);
-  const said = [...(nextYearPassed ? [] : yearSaid.said), ...lineSaid.said];
+  const said = [...('said' in yearRead ? yearRead.said : []), ...lineSaid.said];
   if (asksForSin(lineText) || asksForSin(asked.field)) return { found: 'sin', message: SIN_NEVER_GIVEN };
   if (asksForBusinessNumber(lineText) || asksForBusinessNumber(asked.field)) return { found: 'business number', message: BUSINESS_NUMBER_NEVER_GIVEN };
   // The advisor's words are said back masked and short (#1324); #1357: a number no line has is never said back.
@@ -1349,7 +1435,9 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
       };
     }
     const id = textOf(found.record.id);
-    if (SPACED_CODE.test(maskedLine)) {
+    const spaced = SPACED_CODE.test(maskedLine);
+    if (spaced || typoYear) {
+      const notes = [...(sinLeftOut ? [SIN_LEFT_OUT] : []), spaced ? SPACED_CODE_NOTE : notTaxYearNote(yearsOnFileOf(await source.clients.documents(found.kind, id)))];
       return {
         found: 'client',
         client: { id, kind: found.kind, name: clientName(found.kind, found.record) },
@@ -1357,7 +1445,7 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
         rows: [],
         total: 0,
         unread: [],
-        notes: [...(sinLeftOut ? [SIN_LEFT_OUT] : []), SPACED_CODE_NOTE],
+        notes,
       };
     }
     // #1342 review: the words that name a value, without the client's own name, polite words or a document's name
@@ -1560,6 +1648,8 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
     if (sinLeftOut) notes.push(SIN_LEFT_OUT);
     if (sinLeftOut && line === undefined && instead === undefined && wholeDocument === undefined && !blankAsked) notes.push(SIN_HID_LINE);
     if (amounts.found) notes.push(AMOUNT_LEFT_OUT);
+    if (differenceAsked && rows.length > 0) notes.push(DIFFERENCE_NOTE);
+    if (yearChange.found && rows.length > 0) notes.push(YEAR_CHANGE_NOTE);
     // #1342: nothing found, in any year, for words it did not understand: said first, and never that the value is not on
     // file. A line code or a line's name was understood.
     const notUnderstood = matching.length === 0 && !sinAsked && !blankAsked && line === undefined && instead === undefined && wholeDocument === undefined ? (BOX_ASKED.test(asked.field) ? boxNote(shown) : notUnderstoodNote(found.kind, shown, words, ownWords, spouseAsked)) : undefined;
@@ -1602,8 +1692,7 @@ export const answerClientValues = async (source: ValueSource, ask: ClientValuesA
     if (unread.length > 0) notes.push(unreadNote(unread));
     // A year asked with no document at all says so, beside the years that have one. Not while a form with no year yet
     // is being read or could not be read: it may be that year's (#1333 review).
-    const kept = documentRecords.filter((document) => textOf(document.status) !== 'REJECTED');
-    const yearsOnFile = [...new Set(kept.flatMap((document) => { const year = yearOf(document.year); return year === undefined ? [] : [year]; }))].sort((left, right) => right - left);
+    const yearsOnFile = yearsOnFileOf(documentRecords);
     for (const year of asked.years) {
       const answeredFor = rows.some((row) => row.taxYear === year || row.forYear === year);
       // #1342: nor while a form that may hold that year's values (a notice for the year before) is not read yet

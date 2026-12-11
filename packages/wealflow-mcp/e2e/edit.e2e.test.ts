@@ -28,7 +28,7 @@ import { createDemoCrmClient } from '../src/demo/crm.ts';
 import { resetDemoEdits } from '../src/demo/edits.ts';
 import type { WealFlowConfig } from '../src/config.ts';
 import { handleToolCall, type ServerContext } from '../src/tools.ts';
-import { EDIT_LOAD_TOOL, EDIT_OPEN_TOOL, EDIT_PAGE, EDIT_PAGE_URI, EDIT_SAVE_TOOL } from '../src/ui/pages/edit.ts';
+import { EDIT_LOAD_TOOL, EDIT_OPEN_TOOL, EDIT_OTHER_CLIENT, EDIT_PAGE, EDIT_PAGE_URI, EDIT_SAVE_TOOL } from '../src/ui/pages/edit.ts';
 import { CLIENT_PAGE, OPEN_CLIENT_TOOL, SHOW_CLIENT_TOOL } from '../src/ui/pages/client.ts';
 import { CHECK_OPEN_TOOL, CHECK_PAGE } from '../src/ui/pages/check.ts';
 import { oneFullStop } from '../src/full-stop.ts';
@@ -801,6 +801,13 @@ test('#1345: a written date becomes YYYY-MM-DD; a date that can\'t be read for s
   }
 });
 
+// The Edit load's own handler, past the page key: its words for a client asked as the wrong kind, or gone.
+const editLoad = async (args: Record<string, unknown>, context: ServerContext) => {
+  const tool = EDIT_PAGE.pageTools.find((candidate) => candidate.name === EDIT_LOAD_TOOL);
+  assert.ok(tool !== undefined);
+  return tool.handler(args, context);
+};
+
 test('#1345: a company opened as a person (or a person as a company) says what it is and how to open it', async () => {
   fresh();
   try {
@@ -813,10 +820,13 @@ test('#1345: a company opened as a person (or a person as a company) says what i
       await assert.rejects(handlePageToolCall([CLIENT_PAGE], OPEN_CLIENT_TOOL, { clientId: DEMO_IDS.wei, kind: 'company', pageToken: clientKey }, context),
         { message: 'Wei Chen is a person, not a company. To open it as a person, ask Claude to show Wei Chen.' });
       await assert.rejects(handlePageToolCall([CLIENT_PAGE], OPEN_CLIENT_TOOL, { clientId: '0000beef-0000-4000-8000-00000000beef', kind: 'person', pageToken: clientKey }, context), { message: NO_LONGER_HERE });
+      // #1372: through the page tool a key for Wei loads only Wei; the load's own words, when it is reached, are these
       const opened = await handlePageToolCall([EDIT_PAGE], EDIT_OPEN_TOOL, { client: 'Wei Chen' }, context);
-      await assert.rejects(handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: DEMO_IDS.holdings, pageToken: keyOf(opened) }, context),
+      const other = await handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: DEMO_IDS.holdings, pageToken: keyOf(opened) }, context);
+      assert.deepEqual([other.isError, other.content[0].text], [true, EDIT_OTHER_CLIENT]);
+      await assert.rejects(editLoad({ clientKind: 'person', clientId: DEMO_IDS.holdings }, context),
         { message: 'Chen Holdings Ltd is a company, not a person. To open it as a company, ask Claude to edit Chen Holdings Ltd.' });
-      await assert.rejects(handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: '0000beef-0000-4000-8000-00000000beef', pageToken: keyOf(opened) }, context), { message: NO_LONGER_HERE });
+      await assert.rejects(editLoad({ clientKind: 'person', clientId: '0000beef-0000-4000-8000-00000000beef' }, context), { message: NO_LONGER_HERE });
     });
   } finally {
     fresh();
@@ -846,7 +856,7 @@ test('#1345: after a rename to a name ending in a full stop, no message says "In
       const opened = await handlePageToolCall([EDIT_PAGE], EDIT_OPEN_TOOL, { client: 'Chen Holdings' }, context);
       const loaded = await handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'company', clientId: DEMO_IDS.holdings, pageToken: keyOf(opened) }, context);
       words.push(String(loaded.content[0].text));
-      const wrongKind = await handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: DEMO_IDS.holdings, pageToken: keyOf(opened) }, context).catch((error: Error) => error.message);
+      const wrongKind = await editLoad({ clientKind: 'person', clientId: DEMO_IDS.holdings }, context).catch((error: Error) => error.message);
       words.push(String(wrongKind));
       assert.match(words[0], /Chen Holdings Inc\. Ask again with the full name\.$/, words[0]);
       assert.equal(words[1], words[0], 'the page shows the same words');
@@ -943,7 +953,9 @@ test('the page-only tools refuse a call without the page key or with a made-up o
       assert.equal((await handlePageToolCall([EDIT_PAGE], name, { ...args, pageToken: 'made-up' }, context)).isError, true, `${name} with a made-up key`);
     }
     assert.equal(detail(await formOf(), 'lastName'), 'Chen', 'nothing saved');
-    await assert.rejects(handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: 'not-an-id', pageToken: keyOf(opened) }, context), /Invalid arguments/);
+    const bad = await handlePageToolCall([EDIT_PAGE], EDIT_LOAD_TOOL, { clientKind: 'person', clientId: 'not-an-id', pageToken: keyOf(opened) }, context);
+    assert.deepEqual([bad.isError, bad.content[0].text], [true, EDIT_OTHER_CLIENT], '#1372: words that name no client are another client');
+    await assert.rejects(editLoad({ clientKind: 'person', clientId: 'not-an-id' }, context), /Invalid arguments/);
     const none = await handlePageToolCall([EDIT_PAGE], EDIT_OPEN_TOOL, { client: 'Nobody' }, context);
     assert.match(String(none.content[0].text), /^No client matches that name/);
     const several = await handlePageToolCall([EDIT_PAGE], EDIT_OPEN_TOOL, { client: 'Chen' }, context);

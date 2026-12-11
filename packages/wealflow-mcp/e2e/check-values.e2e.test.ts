@@ -23,7 +23,7 @@ import { PAGE_MIME_TYPE, PAGE_TOKEN_DATA_KEY, PAGE_TOKEN_KEY, UI_EXTENSION, enab
 import { createCrmClient } from '../src/crm.ts';
 import type { WealFlowConfig } from '../src/config.ts';
 import type { ServerContext } from '../src/tools.ts';
-import { CHECK_LOAD_TOOL, CHECK_OPEN_TOOL, CHECK_PAGE, CHECK_PAGE_URI, CHECK_SAVE_TOOL } from '../src/ui/pages/check.ts';
+import { CHECK_LOAD_TOOL, CHECK_OPEN_TOOL, CHECK_OTHER_CLIENT, CHECK_PAGE, CHECK_PAGE_URI, CHECK_SAVE_TOOL } from '../src/ui/pages/check.ts';
 import { TODAY_ASKS } from '../src/ui/pages/today.ts';
 import { checkSummary, editedText, isMoneyLine, loadCheckList, looksLikeSin, needsANumber, NO_VALUE_REFUSED, notANumber, NOT_WAITING, parseDecisions, refusalFor, SAVE_NOT_CONNECTED, saveCheckDecisions, SAVING_OFF_NOTE, SIN_EDIT_REFUSED, type CheckList } from '../src/pages-data/check.ts';
 import type { ClientSource } from '../src/pages-data/client.ts';
@@ -311,9 +311,10 @@ test('Check values is on with WEALFLOW_MCP_PAGES=1 or demo mode; the model sees 
     assert.ok(tool !== undefined && isAppOnly(tool), `${name} is page only`);
   }
   assert.equal(tools.find((tool) => tool.name === CHECK_OPEN_TOOL)?._meta.ui.resourceUri, CHECK_PAGE_URI);
-  // Today's button asks "Open WealFlow Check answers."; the opener says it is that list
-  assert.ok(TODAY_ASKS.check.includes('Check answers'));
-  assert.ok(CHECK_PAGE.opener.description.startsWith('Open Check answers in the chat'));
+  // Today's button asks "Open WealFlow Check values."; the opener says it is that page (and still answers to the
+  // dashboard's name, Check answers, for an advisor who types that)
+  assert.ok(TODAY_ASKS.check.includes('Check values'));
+  assert.ok(CHECK_PAGE.opener.description.startsWith('Open Check answers in the chat (the Check values page)'));
 });
 
 test('with the CRM, only the open lines are listed: code + name + value, a line\'s two years in one row, no SIN', async () => {
@@ -397,7 +398,9 @@ test('opened for one client, the page reads only that client\'s lines', async ()
       assert.deepEqual(list.rows.map((row) => row.code), ['300']);
       const none = await handlePageToolCall([CHECK_PAGE], CHECK_OPEN_TOOL, { client: 'Nobody' }, context);
       assert.match(String(none.content[0].text), /^No client matches that name/);
-      await assert.rejects(handlePageToolCall([CHECK_PAGE], CHECK_LOAD_TOOL, { clientKind: 'person', clientId: 'not-an-id', pageToken: keyOf(opened) }, context), /Invalid arguments/);
+      // #1372: words that name no client are not the client the page was opened for
+      const bad = await handlePageToolCall([CHECK_PAGE], CHECK_LOAD_TOOL, { clientKind: 'person', clientId: 'not-an-id', pageToken: keyOf(opened) }, context);
+      assert.deepEqual([bad.isError, bad.content[0].text], [true, CHECK_OTHER_CLIENT]);
     });
   } finally {
     await crm.stop();

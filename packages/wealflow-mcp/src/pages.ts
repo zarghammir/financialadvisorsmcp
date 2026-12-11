@@ -125,9 +125,11 @@ export const handlePageToolCall = async (
   const bound = found.page.keySubject;
   if (found.pageOnly) {
     // #1366: a tool bound to the page's client must name the client the page was opened for; the page's other tools
-    // take a key of this page opened for any client
-    const subject = bound === undefined ? undefined : bound.tools.includes(name) ? bound.asked(args) : null;
-    const check = checkPageKey(secret, args[PAGE_TOKEN_ARG], found.page.uri, now, subject);
+    // take a key of this page opened for any client. #1372: a call may fit more than one opening (Match: this document,
+    // or the list of documents on no client); the key must be for one of them.
+    const subjects: Array<string | null | undefined> = bound === undefined ? [undefined] : bound.tools.includes(name) ? [bound.asked(args, name)].flat() : [null];
+    const checks = subjects.map((subject) => checkPageKey(secret, args[PAGE_TOKEN_ARG], found.page.uri, now, subject));
+    const check = checks.includes('ok') ? 'ok' : checks[0];
     if (check !== 'ok') {
       // One line in the chat app's server log saying which check failed. Never the key itself.
       process.stderr.write(`wealflow-mcp pages: refused "${name}": ${check}\n`);

@@ -34,11 +34,12 @@ export type PageDefinition = {
   pageTools: readonly PageToolSpec[];
   // #1366: a page opened for one client. Its key carries the client the opener answered for (opened, from the
   // opener's data; '' when it opened for none), and each of tools is refused, with refused, when its arguments name
-  // another client (asked).
+  // another client (asked, told which tool). #1372: asked may give several, when a call fits more than one opening;
+  // one must match.
   keySubject?: {
     tools: readonly string[];
     opened: (data: Record<string, unknown> | undefined) => string | undefined;
-    asked: (args: Record<string, unknown>) => string;
+    asked: (args: Record<string, unknown>, tool: string) => string | readonly string[];
     refused: string;
   };
   // #1369: model tools this page stands in for where the chat app shows pages: not listed there, and a call is refused.
