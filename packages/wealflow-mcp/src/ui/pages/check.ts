@@ -79,9 +79,9 @@ const SCRIPT = `(function () {
   // Approve takes the value as read: a value with nothing read (#1220) is fixed, never approved.
   var canApprove = function (row) { return canDecide(row) && row.empty !== true; };
 
-  // One call for every decision; the server answers what it saved, or why nothing was.
+  // One call for every decision, with the page's client (#1372); the server answers what it saved, or why nothing was.
   var save = function (decisions, what, after, done) {
-    return w.callTool('${CHECK_SAVE_TOOL}', { decisions: JSON.stringify(decisions) }).then(function (result) {
+    return w.callTool('${CHECK_SAVE_TOOL}', Object.assign({}, scope, { decisions: JSON.stringify(decisions) })).then(function (result) {
       var data = result && result.structuredContent;
       if (!data || data.saved !== true || !Array.isArray(data.decided)) {
         say((data && data.message) || w.textOf(result) || 'Nothing was saved.');
@@ -318,6 +318,14 @@ const scopeOf = (args: Record<string, unknown>): CheckScope | undefined => {
 
 const isOn = (env: Record<string, string | undefined>): boolean => env[PAGES_FLAG] === '1' || isDemoMode(env);
 
+// #1372: the client a Check values key is for, as "person:<id>"; "all" for a page opened for every client; '' when the
+// opener found no one client (and for words that name none). The page sends its client back on every load and save.
+export const CHECK_OTHER_CLIENT = 'This page was opened for another client; open Check values again.';
+const subjectOf = (kind: unknown, id: unknown): string => {
+  if (kind === undefined && id === undefined) return 'all';
+  return (kind === 'person' || kind === 'company') && typeof id === 'string' && UUID.test(id) ? `${kind}:${id.toLowerCase()}` : '';
+};
+
 // The client the opener was asked for, if any. Several or none answer in words, never a guess.
 type Opened = { scope?: CheckScope; client?: string; message?: string };
 const openFor = async (config: WealFlowConfig, asked: unknown): Promise<Opened> => {
@@ -357,7 +365,7 @@ export const CHECK_PAGE: PageDefinition = {
       if (opened.message !== undefined) return { text: opened.message, data: { message: opened.message } };
       const loaded = await loadCheckList(context.config, opened.scope, opened.client);
       const text = (name: string): string => (typeof args[name] === 'string' ? String(args[name]) : '');
-      const asked = text('line').trim() === '' ? undefined : rejectOnPage(loaded, { line: text('line'), year: text('year'), form: text('form') });
+      const asked = text('line').trim() === '' ? undefined : rejectOnPage(loaded, { line: text('line'), year: text('year'), form: text('form') }, opened.scope?.kind);
       // #1373: a line asked about past the rows shown comes first on the page
       const list = asked?.list ?? loaded;
       keepCheckListForPage(context.config, opened.scope, list);
@@ -370,6 +378,13 @@ export const CHECK_PAGE: PageDefinition = {
     },
   },
   replacesTools: ['reject_value'],
+  // #1372: the lines read and saved are only the ones of the client the page was opened for (or of every client)
+  keySubject: {
+    tools: [CHECK_LOAD_TOOL, CHECK_SAVE_TOOL],
+    opened: (data) => (data === undefined ? undefined : typeof data.message === 'string' ? '' : subjectOf(data.clientKind, data.clientId)),
+    asked: (args) => subjectOf(args.clientKind, args.clientId),
+    refused: CHECK_OTHER_CLIENT,
+  },
   pageTools: [
     {
       name: CHECK_LOAD_TOOL,
@@ -395,9 +410,9 @@ export const CHECK_PAGE: PageDefinition = {
     {
       name: CHECK_SAVE_TOOL,
       description: 'Saves the Approve, Fix and confirmed Reject decisions made on the WealFlow Check values page. Page only.',
-      inputSchema: { type: 'object', properties: { decisions: { type: 'string', description: 'Set by the WealFlow page: the decisions as JSON.' } }, required: ['decisions'] },
+      inputSchema: { type: 'object', properties: { ...SCOPE_INPUT, decisions: { type: 'string', description: 'Set by the WealFlow page: the decisions as JSON.' } }, required: ['decisions'] },
       handler: async (args, context) => {
-        const answer = await saveCheckDecisions(context.config, parseDecisions(args.decisions));
+        const answer = await saveCheckDecisions(context.config, parseDecisions(args.decisions), undefined, undefined, scopeOf(args));
         return { text: answer.message, data: answer };
       },
     },

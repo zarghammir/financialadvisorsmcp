@@ -72,9 +72,9 @@ test('#1366 Edit: "last year" is the year before this one, said back; a typo yea
     assert.ok(opened.includes(`"last year" was read as ${new Date().getFullYear() - 1}.`), opened);
 
     const typo = await formFor(WEI, { line: '15000', year: '2205' });
-    assert.ok(typo.notes.some((note) => note.startsWith('2205 is not a tax year on file for Wei Chen. Tax years on file: 2025 and 2024.')), JSON.stringify(typo.notes));
+    assert.ok(typo.notes.some((note) => note.startsWith('That year is not a tax year on file for Wei Chen. Tax years on file: 2025 and 2024.')), JSON.stringify(typo.notes));
     const typoText = await openText(EDIT_PAGE, EDIT_OPEN_TOOL, { client: 'Wei Chen', line: '15000', year: '2205', value: '84,210' });
-    assert.ok(typoText.includes('2205 is not a tax year on file for Wei Chen. Tax years on file: 2025 and 2024.'), typoText);
+    assert.ok(typoText.includes('That year is not a tax year on file for Wei Chen. Tax years on file: 2025 and 2024.'), typoText);
     assert.ok(!typoText.includes('No stored value matched'), typoText);
   } finally {
     fresh();

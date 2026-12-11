@@ -60,8 +60,8 @@ test('with the CRM, Reject changes nothing, calls nothing and says rejecting is 
   try {
     await withDemoEnv(false, async () => {
       const context = contextFor(crm.url);
-      // the page's own key, as its opener hands it
-      const pageToken = issuePageKey(secretFor(STATE_DIR), CHECK_PAGE.uri, Date.now());
+      // the page's own key, as its opener hands it for every client (#1372)
+      const pageToken = issuePageKey(secretFor(STATE_DIR), CHECK_PAGE.uri, Date.now(), { subject: 'all' });
       const decisions = JSON.stringify([{ factId: fakeId('abcd0001'), action: 'reject' }]);
       const saved = await handlePageToolCall([CHECK_PAGE], CHECK_SAVE_TOOL, { decisions, pageToken }, context);
       assert.deepEqual(saved.structuredContent, { saved: false, message: REJECT_NOT_CONNECTED, decided: [] });
@@ -152,7 +152,7 @@ test('reject_value: a line not waiting, a year not waiting and a hidden line are
   try {
     const config = demo().config;
     assert.deepEqual(await rejectFromChat(config, { client: 'Lin Chen', line: '99999' }, SECRET, DEMO), { rejected: false, message: 'Lin Chen has no line waiting to check by that code or name. Nothing was changed.' });
-    assert.deepEqual(await rejectFromChat(config, { client: 'Lin Chen', line: 'line 15000', year: '2023' }, SECRET, DEMO), { rejected: false, message: 'Lin Chen has no value of that line waiting for 2023; the years waiting are 2025. Nothing was changed.' });
+    assert.deepEqual(await rejectFromChat(config, { client: 'Lin Chen', line: 'line 15000', year: '2023' }, SECRET, DEMO), { rejected: false, message: 'Lin Chen has no value of that line waiting for that year; the years waiting are 2025. Nothing was changed.' });
     const source = await withHiddenLine();
     const hidden = await rejectFromChat(config, { client: 'Wei Chen', line: '12900' }, SECRET, DEMO, source);
     assert.deepEqual(hidden, { rejected: false, message: REJECT_HIDDEN });

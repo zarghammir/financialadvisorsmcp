@@ -15,7 +15,7 @@ import { enabledPages, handlePageToolCall, isAppOnly, modelVisibleTools, pageToo
 import { demoFilingOf, resetDemoCreated } from '../src/demo/created.ts';
 import { resetDemoEdits } from '../src/demo/edits.ts';
 import { handleToolCall } from '../src/tools.ts';
-import { MATCH_FILE_TOOL, MATCH_LOAD_TOOL, MATCH_OPEN_TOOL, MATCH_PAGE, MATCH_PAGE_URI } from '../src/ui/pages/match.ts';
+import { MATCH_FILE_TOOL, MATCH_LOAD_TOOL, MATCH_OPEN_TOOL, MATCH_OTHER_DOCUMENT, MATCH_PAGE, MATCH_PAGE_URI } from '../src/ui/pages/match.ts';
 import { TODAY_ASKS, TODAY_OPEN_TOOL, TODAY_PAGE } from '../src/ui/pages/today.ts';
 import { PAGES } from '../src/ui/pages/index.ts';
 import {
@@ -438,7 +438,10 @@ test('the page-only tools refuse a call without the page key or with a made-up o
         assert.equal((await handlePageToolCall([MATCH_PAGE], name, { ...args, pageToken: 'made-up' }, context)).isError, true, `${name} with a made-up key`);
       }
       assert.equal(demoFilingOf(NOA), undefined, 'nothing filed');
-      for (const bad of [{ ...file, clientKind: 'robot' }, { ...file, documentId: 'NOA 2024' }, { ...file, clientId: 'Wei Chen' }]) {
+      // #1372: words for the document are not the document the page was opened for
+      const words = await handlePageToolCall([MATCH_PAGE], MATCH_FILE_TOOL, { ...file, documentId: 'NOA 2024', pageToken: keyOf(opened) }, context);
+      assert.deepEqual([words.isError, words.content[0].text], [true, MATCH_OTHER_DOCUMENT]);
+      for (const bad of [{ ...file, clientKind: 'robot' }, { ...file, clientId: 'Wei Chen' }]) {
         await assert.rejects(handlePageToolCall([MATCH_PAGE], MATCH_FILE_TOOL, { ...bad, pageToken: keyOf(opened) }, context), /Invalid arguments/);
       }
       assert.equal(demoFilingOf(NOA), undefined);

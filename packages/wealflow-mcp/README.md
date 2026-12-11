@@ -8,7 +8,7 @@ The Claude Desktop demo extension ("Financial Advisor MCP (demo)" in Claude Desk
 ## What it looks like
 
 Three in-chat pages from the demo. Every person and company on them is made up.
-The demo is tested on a Mac. Windows is not yet tested. Using it with your own clients and documents is not connected yet.
+The demo is tested on a Mac. Windows is not yet tested. Saving to your own clients from the chat is not connected yet.
 
 What needs you today, with one button per row:
 
@@ -96,7 +96,7 @@ opens the chosen one by id. The model gets the name and one line only. Reads are
 shaped like a SIN shows as hidden.
 
 Check values page (#1296), on with `WEALFLOW_MCP_PAGES=1` (or `WEALFLOW_MCP_DEMO=1`): `wealflow_check_values` ("open
-Check answers", Today's Check button, the client page's "Check N lines") opens `ui://wealflow/check` for the whole firm,
+Check values" or "open Check answers", Today's "Open Check values" button, the client page's "Check N lines") opens `ui://wealflow/check` for the whole firm,
 or for one client (an optional name or id). It lists only the open lines the dashboard's Check answers shows: READY
 documents, one row per line, a line's years in one row, held lines first, folded by the dashboard's own `paneRows` and
 `tableRows`. Each row is code + name (the printed return's name) + value, with the reader's reason when it has one.

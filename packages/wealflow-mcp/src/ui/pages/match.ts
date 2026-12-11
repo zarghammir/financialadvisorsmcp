@@ -197,9 +197,21 @@ const SCRIPT = `(function () {
 
 const text = (description: string): ToolInputProperty => ({ type: 'string', description });
 
-const documentAsked = (args: Record<string, unknown>): string => (typeof args.document === 'string' ? args.document.trim().slice(0, 120) : '');
+const documentTyped = (args: Record<string, unknown>): string => (typeof args.document === 'string' ? args.document.trim() : '');
+const documentAsked = (args: Record<string, unknown>): string => documentTyped(args).slice(0, 120);
 
 const isOn = (env: Record<string, string | undefined>): boolean => env[PAGES_FLAG] === '1' || isDemoMode(env);
+
+// #1372: the document a Match key is for, as "document:<id>"; "list" for a page opened for the documents on no client,
+// which may load and file any one of them; '' when the opener found none. The page sends the document on each call.
+export const MATCH_OTHER_DOCUMENT = 'This page was opened for another document; open Match again.';
+const documentSubject = (id: unknown): string => (typeof id === 'string' && UUID.test(id) ? `document:${id.toLowerCase()}` : '');
+const matchOpened = (data: Record<string, unknown> | undefined): string | undefined => {
+  if (data === undefined) return undefined;
+  if (typeof data.message === 'string') return '';
+  return documentSubject(data.document) || 'list';
+};
+const matchAsked = (id: unknown): string[] => (documentSubject(id) === '' ? ['list'] : [documentSubject(id), 'list']);
 
 // #1325: a chat app that shows no pages gets the same facts in plain chat words, and where to file instead.
 const matchTextWithoutPage = (view: MatchView): string => {
@@ -239,10 +251,18 @@ export const MATCH_PAGE: PageDefinition = {
     },
     handler: async (args, context) => {
       const asked = documentAsked(args);
-      const view = await loadMatch(context.config, { document: asked });
+      // #1381 review: the whole text goes to loadMatch, which looks for a SIN before its own cut
+      const view = await loadMatch(context.config, { document: documentTyped(args) });
       if (view.view === 'none') return { text: view.message, data: { message: view.message } };
       return { text: matchOpenText(view), textWithoutPage: matchTextWithoutPage(view), data: { document: view.view === 'document' ? view.document.id : asked } };
     },
+  },
+  // #1372: a page opened for one document loads and files only that one
+  keySubject: {
+    tools: [MATCH_LOAD_TOOL, MATCH_FILE_TOOL],
+    opened: matchOpened,
+    asked: (args, tool) => matchAsked(tool === MATCH_FILE_TOOL ? args.documentId : args.document),
+    refused: MATCH_OTHER_DOCUMENT,
   },
   pageTools: [
     {
@@ -250,7 +270,7 @@ export const MATCH_PAGE: PageDefinition = {
       description: 'Reads the document and the client the WealFlow Match page shows, or the documents with no client. Page only.',
       inputSchema: { type: 'object', properties: { document: text('The document id or words, as the opener answered.') } },
       handler: async (args, context) => {
-        const view = await loadMatch(context.config, { document: documentAsked(args) });
+        const view = await loadMatch(context.config, { document: documentTyped(args) });
         return { text: view.view === 'document' ? `Match page for ${view.document.label}.` : view.view === 'list' ? 'Documents with no client.' : view.message, data: view };
       },
     },

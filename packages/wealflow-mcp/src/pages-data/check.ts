@@ -6,7 +6,7 @@ import { T1_BOOK, T1_NOT_MONEY } from '../../../twenty-apps/wealflow-documents/s
 import { approvesNothing, isHeld } from '../../../twenty-apps/wealflow-documents/src/review/held-facts.ts';
 import { paneRows } from '../../../twenty-apps/wealflow-documents/src/review/line-rows.ts';
 import { PANE_MAX_PAGES, PANE_ORDER, PANE_PAGE_SIZE, rowFactOf, type RowFact } from '../../../twenty-apps/wealflow-documents/src/review/open-rows.ts';
-import { neverRead, titleOf } from '../client-values.ts';
+import { neverRead, readLineWords, readYearWords, SIN_LEFT_OUT, titleOf } from '../client-values.ts';
 import { isDemoMode, type WealFlowConfig } from '../config.ts';
 import { createCheckQueue, readPage, ROW_FACTS_FILTER, type QueueScope, type RawRecord } from '../crm.ts';
 import { maskSin, sinShaped } from '../mask.ts';
@@ -537,24 +537,26 @@ export const storeDemoFix = (factId: string, typed: string): SavedValue => {
 // THE write. Saving a check from the chat needs the shared CRM action list (#1293): approve a value, and save an edit,
 // each stamped "via chat" with the person who made it. Until that is on main, the CRM path changes nothing and says so.
 // Demo mode changes only the in-memory demo list.
+// scope (#1372): the client the page was opened for; a value of any other client is on no line here. Left out: every client.
 export const saveCheckDecisions = async (
   config: WealFlowConfig,
   decisions: readonly CheckDecision[],
   env: Record<string, string | undefined> = process.env,
   demoSource: ClientSource = DEMO_CLIENT_SOURCE,
+  scope?: CheckScope,
 ): Promise<SaveAnswer> => {
   if (decisions.some((decision) => decision.action === 'edit' && looksLikeSin(decision.value ?? ''))) {
     return { saved: false, message: SIN_EDIT_REFUSED, decided: [] };
   }
   // #1357 known limit: with the CRM, "not connected" is answered before refusalFor runs, so nothing here checks a Fix's
   // number yet (nothing is saved either). When the real save is wired (#1293), it must still read the list and call
-  // refusalFor before it writes anything, as the demo path below does.
+  // refusalFor before it writes anything, as the demo path below does, and (#1372) read only the scope's lines.
   if (!isCheckDemo(config, env)) {
     const rejecting = decisions.some((decision) => decision.action === 'reject');
     return { saved: false, message: rejecting ? REJECT_NOT_CONNECTED : SAVE_NOT_CONNECTED, decided: [] };
   }
-  // The whole list, not one page of it: a value open past the cap may still be decided.
-  const gathered = await gatherFromDemo(undefined, demoSource);
+  // The whole list, not one page of it: a value open past the cap may still be decided. Only the scope's client's.
+  const gathered = await gatherFromDemo(scope, demoSource);
   const list = { ...listOf(gathered, 'demo', undefined), rows: gathered.bundles.flatMap((bundle) => rowsOf(bundle).rows) };
   // #1366: an id on no line at all (made up, mistyped) is not "no longer waiting": that is for a line already done
   const known = new Set(gathered.bundles.flatMap((bundle) => bundle.facts.map((fact) => textOf(fact.id).toLowerCase())));
@@ -601,7 +603,17 @@ export const REJECT_WRONG_CONFIRM = 'That confirm code is not for this value, so
 export const REJECT_CODE_EXPIRED = 'That confirm code is more than 5 minutes old, so nothing was changed. Call again without confirm to name the value again.';
 export const REJECT_ON_PAGE = 'The page shows the reject question for that value; only the advisor\'s Confirm reject on the page rejects it. Nothing was changed yet.';
 export const rejectNoLine = (client: string): string => `${client} has no line waiting to check by that code or name. Nothing was changed.`;
+// #1381: "all" or "everything" as the line, a line number typed with a space or a comma, and a year that is no year
+export const REJECT_ONE_AT_A_TIME = 'A reject is one value at a time, never every line at once. Ask the advisor which line to reject, by its code or its name. Nothing was changed.';
+export const REJECT_SPACED_CODE = 'I did not understand the line number: a line number typed with a space or a comma inside it is not read. Ask the advisor to type it again with no space or comma, or to name the line. Nothing was changed.';
+export const REJECT_YEAR_WORDS = 'Say the tax year as four digits, such as 2025, or as "last year". Nothing was changed.';
+// #1381 review: a number beside the line, or two years, is asked again; nothing typed is said back
+export const REJECT_LINE_ALONE = 'Give the line alone, by its code or its name, and the tax year in the year. Nothing was changed.';
+export const REJECT_ONE_YEAR = 'A reject is one value at a time: ask the advisor which one tax year. Nothing was changed.';
 
+// #1381 review: the form asked is said back only when it is a form's name (T1, NOA, T2), with a year at most; any other
+// typed text, digits above all, is "that form"
+const formSaid = (raw: string): string => (/^(?:t1|t2|noa)(?:\s+(?:19|20)[0-9]{2})?$/i.test(raw.trim()) ? raw.trim() : 'that form');
 const lineAsked = (raw: string): string => raw.trim().toLowerCase().replace(/^line\s+/, '');
 // A form asked as "NOA" or "NOA 2025" matches the row's form label ("NOA 2025").
 const onForm = (row: CheckRow, form: string): boolean => {
@@ -618,51 +630,69 @@ const namedWords = (named: RejectNamed): string =>
 // Without the value: what the model reads when the page shows the values.
 // #1380: "Lin Chen (T1 2025)": the form already names its year, so the year is said again only when the value is for
 // another one, in words. A form and two years in a row made a SIN's shape that the mask hid.
-const whereWords = ({ row, year }: RejectTarget): string => {
+// #1404 (F5): when the values waiting are of more than one line, each names its line first ("line 23600 Net income:")
+const whereWords = ({ row, year }: RejectTarget, lines = false): string => {
   const own = valueYear(row, year);
   const forYear = own === null || row.document.includes(own) ? '' : `${row.document === '' ? '' : ', '}a value for tax year ${own}`;
-  return `${row.client} (${row.document}${forYear})`;
+  return `${lines ? `${row.code === '' ? '' : `line ${row.code} `}${row.name}: ` : ''}${row.client} (${row.document}${forYear})`;
 };
 
 // The one waiting value a "reject that line" means, by line (code or name), then form, then year. Shared by
-// reject_value and the Check values opener.
-export const findRejectTarget = (rows: readonly CheckRow[], who: string, wanted: RejectWanted): RejectFound => {
+// reject_value and the Check values opener. #1381: the line and year words are read by the values read's own readers
+// (client-values.ts), so Reject understands what client_values does: "last year", FY2025, a typo, a French name, an
+// old three-digit code. kind: the client's, when one is named; with none, a line of either kind.
+export const findRejectTarget = (rows: readonly CheckRow[], who: string, wanted: RejectWanted, kind?: ClientKind, now: Date = new Date()): RejectFound => {
   const line = lineAsked(wanted.line);
-  const byLine = rows.filter((row) => line !== '' && (row.code.toLowerCase() === line || row.name.toLowerCase() === line));
+  const reads = (kind === undefined ? (['person', 'company'] as const) : [kind]).map((one) => readLineWords(one, wanted.line, now));
+  if (reads.some((read) => read.read === 'everything')) return { found: 'none', message: REJECT_ONE_AT_A_TIME };
+  if (reads.some((read) => read.read === 'spaced')) return { found: 'none', message: REJECT_SPACED_CODE };
+  if (reads.some((read) => read.read === 'sin')) return { found: 'none', message: `${SIN_LEFT_OUT} Nothing was changed.` };
+  const lineReads = reads.flatMap((read) => (read.read === 'line' ? [read] : []));
+  if (lineReads.length > 0 && lineReads.every((read) => read.extra)) return { found: 'none', message: REJECT_LINE_ALONE };
+  const clean = lineReads.filter((read) => !read.extra);
+  const codes = new Set(clean.flatMap((read) => read.codes));
+  const byLine = rows.filter((row) => line !== '' && (row.code.toLowerCase() === line || row.name.toLowerCase() === line || codes.has(row.code)));
   if (byLine.length === 0) return { found: 'none', message: rejectNoLine(who) };
   const form = (wanted.form ?? '').trim().toLowerCase();
   const matched = byLine.filter((row) => onForm(row, form));
   if (matched.length === 0) {
     const forms = [...new Set(byLine.map((row) => row.document))];
-    return { found: 'none', message: `${who} has no value of that line waiting on ${(wanted.form ?? '').trim()}; the forms waiting are ${forms.join(', ')}. Nothing was changed.` };
+    return { found: 'none', message: `${who} has no value of that line waiting on ${formSaid(wanted.form ?? '')}; the forms waiting are ${forms.join(', ')}. Nothing was changed.` };
   }
   if (matched.some((row) => row.hidden)) return { found: 'none', message: REJECT_HIDDEN };
-  const yearAsked = (wanted.year ?? '').trim();
-  if (yearAsked !== '' && !/^\d{4}$/.test(yearAsked)) return { found: 'none', message: 'Say the tax year as four digits, such as 2025. Nothing was changed.' };
+  const yearRead = readYearWords(wanted.year ?? '', now);
+  if ('notYear' in yearRead && yearRead.notYear === 'words') return { found: 'none', message: REJECT_YEAR_WORDS };
+  // a four-digit typo (2205) is looked for as typed, so the answer names the years that are waiting
+  // "last year" beside the line counts as the year when none is given
+  const lineYears = [...new Set(clean.flatMap((read) => read.years))].map(String);
+  const yearsAsked = 'years' in yearRead ? (yearRead.years.length === 0 ? lineYears : yearRead.years.map(String)) : [(wanted.year ?? '').trim()];
+  if (yearsAsked.length > 1) return { found: 'none', message: REJECT_ONE_YEAR };
+  const yearAsked = yearsAsked.join(' or ');
   const open = matched.flatMap((row) => row.years.filter((year) => year.open).map((year) => ({ row, year })));
-  const targets = yearAsked === '' ? open : open.filter((one) => valueYear(one.row, one.year) === yearAsked);
+  const targets = yearAsked === '' ? open : open.filter((one) => yearsAsked.includes(valueYear(one.row, one.year) ?? ''));
   if (targets.length === 0) {
     const years = [...new Set(open.map((one) => valueYear(one.row, one.year)).filter((year) => year !== null))];
-    return { found: 'none', message: `${who} has no value of that line waiting for ${yearAsked}${years.length === 0 ? '' : `; the years waiting are ${years.join(', ')}`}. Nothing was changed.` };
+    return { found: 'none', message: `${who} has no value of that line waiting for that year${years.length === 0 ? '' : `; the years waiting are ${years.join(', ')}`}. Nothing was changed.` };
   }
   return targets.length === 1 ? { found: 'one', target: targets[0] } : { found: 'many', targets };
 };
 
 // #1369 review: two values of one line can wait on different forms for the same year (a T1 and a notice); each is
 // named with its form, so the advisor can pick one by year and form.
+const manyLines = (targets: readonly RejectTarget[]): boolean => new Set(targets.map((one) => `${one.row.code}|${one.row.name}`)).size > 1;
 const manyWaiting = (targets: readonly RejectTarget[], listed: string, then: string): string =>
-  `${plural(targets.length, 'value', 'values')} of that line are waiting: ${listed}. Ask the advisor which one to reject, then ${then} with its year and form. Nothing was changed.`;
+  `${plural(targets.length, 'value', 'values')} of ${manyLines(targets) ? 'those lines' : 'that line'} are waiting: ${listed}. Ask the advisor which one to reject, then ${then} with its ${manyLines(targets) ? 'line, ' : ''}year and form. Nothing was changed.`;
 
 // The opener's part: which row and value the page asks about first, and what the model is told (never the value).
 // #1373: the line is looked for on the whole list; one past the rows shown comes first on the page (list), in place of
 // the last row shown, so the page still shows as many.
-export const rejectOnPage = (list: CheckList, wanted: RejectWanted): { note: string; reject?: { row: string; facts: string[] }; list?: CheckList } => {
+export const rejectOnPage = (list: CheckList, wanted: RejectWanted, kind?: ClientKind, now: Date = new Date()): { note: string; reject?: { row: string; facts: string[] }; list?: CheckList } => {
   if (list.saving !== 'demo') return { note: REJECT_NOT_CONNECTED };
-  const found = findRejectTarget(wholeRows.get(list) ?? list.rows, list.client ?? 'The list', wanted);
+  const found = findRejectTarget(wholeRows.get(list) ?? list.rows, list.client ?? 'The list', wanted, kind, now);
   if (found.found === 'none') return { note: found.message };
   if (found.found === 'many') {
     const clients = new Set(found.targets.map((one) => one.row.client)).size > 1;
-    return { note: manyWaiting(found.targets, found.targets.map(whereWords).join('; '), `open Check values again${clients ? ' for that client' : ''}`) };
+    return { note: manyWaiting(found.targets, found.targets.map((one) => whereWords(one, manyLines(found.targets))).join('; '), `open Check values again${clients ? ' for that client' : ''}`) };
   }
   const { row, year } = found.target;
   const reject = { row: row.id, facts: [year.factId] };
@@ -691,7 +721,7 @@ export const rejectFromChat = async (
   const who = clientName(found.kind, found.record);
   const gathered = await gatherFromDemo(scope, demoSource);
   const rows = [...gathered.bundles].sort(byClientThenForm).flatMap((bundle) => rowsOf(bundle).rows);
-  const target = findRejectTarget(rows, who, ask);
+  const target = findRejectTarget(rows, who, ask, found.kind, new Date(now));
   if (target.found === 'none') return { rejected: false, message: target.message };
   if (target.found === 'many') {
     const listed = target.targets.map((one) => namedWords(namedValue(one.row, one.year))).join('; ');

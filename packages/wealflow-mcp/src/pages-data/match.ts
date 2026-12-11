@@ -8,7 +8,7 @@ import { readFiltered, readPage, type RawRecord } from '../crm.ts';
 import { DEMO_ADVISOR } from '../demo/edits.ts';
 import { demoFilingOf, recordDemoFiling } from '../demo/created.ts';
 import { DEMO_MATCH_SOURCE } from '../ui/demo/match.ts';
-import { clientSourceFor, documentLabel, formName, matchOf, UUID, yearOf, type ClientKind, type ClientMatch, type ClientSource } from './client.ts';
+import { clientSourceFor, documentLabel, formName, matchOf, SIN_NOT_SEARCHED, typedSinOrBn, UUID, yearOf, type ClientKind, type ClientMatch, type ClientSource } from './client.ts';
 import { isEditDemo } from './edit.ts';
 import { UNMATCHED_FILTER } from './today.ts';
 
@@ -324,7 +324,9 @@ const listView = (documents: RawRecord[], more: boolean, message: string, filing
 });
 
 // #1366: the forms a question names ("NOA", "T1"), as WealFlow's document families.
-const ASKED_FAMILIES: ReadonlySet<string> = new Set(['T1', 'NOA', 'T2']);
+// #1404 (F6): a slip by its form ("T4", "T5", "slip") is WealFlow's tax slip family, which does not tell slips apart
+const ASKED_FAMILIES: ReadonlySet<string> = new Set(['T1', 'NOA', 'T2', 'TAX_FORM']);
+const SLIP_WORDS: ReadonlySet<string> = new Set(['t4', 't4a', 't4e', 't4rsp', 't4rif', 't5', 't3', 't5008', 't5007', 'rl1', 'slip', 'slips']);
 const FILED_LIMIT = 50;
 // newest tax year first; names said before "and N more"
 const FILED_ORDER = 'year[DescNullsLast]';
@@ -341,9 +343,10 @@ const alreadyFiled = async (
   clients: ClientSource,
   asked: string,
   unmatched: readonly RawRecord[],
+  typed: string = asked,
 ): Promise<string | null> => {
   const wanted = wantedWords(asked);
-  const families = wanted.map((word) => word.toUpperCase()).filter((word) => ASKED_FAMILIES.has(word));
+  const families = [...new Set(wanted.map((word) => (SLIP_WORDS.has(word) ? 'TAX_FORM' : word.toUpperCase())).filter((word) => ASKED_FAMILIES.has(word)))];
   if (families.length !== 1) return null;
   const family = families[0];
   // only a question about the newest one, or a year asked: "the notice" alone still points at the one on no client
@@ -356,6 +359,19 @@ const alreadyFiled = async (
     .sort((left, right) => Number(documentOf(right).year) - Number(documentOf(left).year));
   const pointed = pointedAt(ready.map(documentOf), asked);
   const years = pointed.map((document) => Number(document.year)).filter((year) => Number.isInteger(year) && year > 0);
+  // #1381: a form and year no read document has, on a client or not ("T1 2023"): said, when every one was read. Decided
+  // by the family and the year alone, so a client's name beside them changes nothing (#1381 review); the year is said
+  // back only when it is no later than this year, else "that year"; with any other number typed (on the whole text,
+  // before the cut) nothing is said, so no part of a number is said back
+  const yearsAsked = [...new Set(wanted.filter((word) => /^(19|20)\d\d$/.test(word)))];
+  const whole = demo || all.length < FILED_LIMIT;
+  const numbers = typed.normalize('NFKC').match(/(?<!\p{L})[0-9]+(?!\p{L})/gu) ?? [];
+  if (yearsAsked.length === 1 && whole && numbers.every((number) => number === yearsAsked[0])) {
+    const year = Number(yearsAsked[0]);
+    const read = [...ready, ...unmatched.filter((record) => textOf(record.documentFamily) === family)].some((record) => Number(documentOf(record).year) === year);
+    const form = family === 'TAX_FORM' ? 'tax slip' : family;
+    if (!read) return `No ${form} ${year <= new Date().getFullYear() ? yearsAsked[0] : 'for that year'} has been read in WealFlow, on a client or not.`;
+  }
   if (years.length === 0) return null;
   const newest = Math.max(...years);
   // (#1368 review) one of that family on no client, of that year or newer, the words point at: no note, it is the answer
@@ -444,6 +460,9 @@ export const loadMatch = async (
   const source = demo ? demoSource : null;
   const clients = demo ? demoSource.clients : clientSourceFor(config, env);
   const filing: MatchFiling = demo ? 'demo' : 'not-connected';
+  // #1381: a SIN or business number typed as the document is never looked for, as the other tools refuse it; checked on
+  // the whole text, before the cut
+  if (typedSinOrBn(textOf(ask.document))) return { view: 'none', message: SIN_NOT_SEARCHED };
   const asked = textOf(ask.document).slice(0, 120);
   if (UUID.test(asked)) {
     const id = asked.toLowerCase();
@@ -458,7 +477,7 @@ export const loadMatch = async (
     : (await crmDocuments(config, UNMATCHED_FILTER, LIST_LIMIT + 1)).sort(newestFirst);
   const more = !demo && unmatched.length > LIST_LIMIT;
   if (asked === '') return listView(unmatched, more, unmatched.length === 0 ? 'Every read document is on a client.' : '', filing);
-  const filed = await alreadyFiled(config, demo, demoSource, clients, asked, unmatched).catch(() => null);
+  const filed = await alreadyFiled(config, demo, demoSource, clients, asked, unmatched, textOf(ask.document)).catch(() => null);
   if (filed !== null) return listView(unmatched, more, `${filed} ${unmatched.length === 0 ? 'Every read document is on a client.' : 'These are the ones on no client.'}`, filing, filed);
   const pointed = pointedAt(unmatched.map(documentOf), asked);
   if (pointed.length === 1) {

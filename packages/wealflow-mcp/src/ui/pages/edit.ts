@@ -419,9 +419,9 @@ export const EDIT_PAGE: PageDefinition = {
       };
     },
   },
-  // #1366: a save is only for the client the page was opened for
+  // #1366: a save is only for the client the page was opened for; #1372: so is the load
   keySubject: {
-    tools: [EDIT_SAVE_TOOL],
+    tools: [EDIT_LOAD_TOOL, EDIT_SAVE_TOOL],
     opened: (data) => (data === undefined ? undefined : subjectOf(data.clientKind, data.clientId)),
     asked: (args) => subjectOf(args.clientKind, args.clientId),
     refused: EDIT_OTHER_CLIENT,
