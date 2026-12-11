@@ -15,7 +15,8 @@ import {
 import { isEditDemo } from '../../pages-data/edit.ts';
 import { DEMO_CLIENT_SOURCE } from '../demo/client.ts';
 import type { ToolInputProperty } from '../../tools.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
+import { CLIENT_VIEW } from './client.ts';
 import type { PageDefinition } from '../registry.ts';
 
 // #1295 New client: make a person or a company, in the chat. The model may pass what the advisor said; the page opens
@@ -92,6 +93,11 @@ const SCRIPT = `(function () {
     }, typeIt);
   };
   var openWords = function (client) { return 'Show me the WealFlow client page for ' + client.name + ' (client id ' + client.id + ').'; };
+  // #1406: a client's page opens here first, in place, through the page's own tool call; the sentence only if not
+  var openClient = function (client, button) {
+    var inPlace = window.wfInPlace;
+    return (inPlace ? inPlace.open('wealflow_show_client', { client: client.id }, button) : Promise.reject()).catch(function () { return ask(openWords(client)); });
+  };
 
   var create = function () {
     var out = {};
@@ -170,7 +176,7 @@ const SCRIPT = `(function () {
     if (similar.length === 0) return null;
     var rows = similar.map(function (client) {
       var open = r.el('button', { text: 'Open', attrs: { type: 'button', 'aria-label': 'Open ' + client.name + ', ' + client.note } });
-      r.guard(open, function () { return ask(openWords(client)); });
+      r.guard(open, function () { return openClient(client, open); });
       opens.push(open);
       return r.el('li', { attrs: { 'data-id': client.id } }, [
         r.el('div', { className: 'grow' }, [r.el('div', { className: 't', text: client.name }), r.el('div', { className: 'm', text: client.note })]),
@@ -186,7 +192,7 @@ const SCRIPT = `(function () {
 
   var drawMade = function () {
     var open = r.el('button', { className: 'pri', text: 'Open client page', attrs: { type: 'button' } });
-    r.guard(open, function () { return ask(openWords(made)); });
+    r.guard(open, function () { return openClient(made, open); });
     var another = r.el('button', { text: 'Make another client', attrs: { type: 'button' }, onClick: function () { start({}); } });
     r.replace(page, [
       r.el('div', { className: 'head' }, [
@@ -306,12 +312,15 @@ const newClientTextWithoutPage = (found: { similar: ReadonlyArray<{ name: string
   'This chat app shows no pages, so a client can\'t be made here; the advisor creates it in WealFlow.',
 ].filter((part) => part !== '').join(' ');
 
+// #1406: what another page needs to open this one in place, and the page it opens
+export const NEW_CLIENT_VIEW: PageShell = { section: 'New client', script: SCRIPT, css: CSS, opener: NEW_CLIENT_OPEN_TOOL, opens: () => [CLIENT_VIEW] };
+
 export const NEW_CLIENT_PAGE: PageDefinition = {
   uri: NEW_CLIENT_PAGE_URI,
   name: 'WealFlow New client',
   description: 'Make a new person or company in the chat. A client of a similar name is shown first; nothing is made until the advisor presses Create client.',
   enabled: isOn,
-  html: () => pageHtml({ section: 'New client', script: SCRIPT, css: CSS, opener: NEW_CLIENT_OPEN_TOOL }),
+  html: () => pageHtml(NEW_CLIENT_VIEW),
   opener: {
     name: NEW_CLIENT_OPEN_TOOL,
     description: 'Open the New client page to make a new person or company client. Pass what the advisor said (name, date of birth, '

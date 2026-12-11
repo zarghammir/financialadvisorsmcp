@@ -36,7 +36,7 @@ export const MANIFEST = {
   manifest_version: '0.3',
   name: 'wealflow-demo',
   display_name: 'Financial Advisor MCP (demo)',
-  version: '0.1.3',
+  version: '0.1.4',
   description: 'Try Financial Advisor MCP in Claude on a made-up family, with no account and no real client data.',
   author: { name: 'WealFlow' },
   // "License identifier" in the MCPB manifest spec; its sample says "MIT". The code is public under MIT.

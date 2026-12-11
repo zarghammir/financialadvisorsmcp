@@ -2,7 +2,8 @@ import { isDemoMode } from '../../config.ts';
 import { fileDocument, fileText, loadMatch, MATCH_SAVING_OFF_NOTE, matchOpenText, type MatchView } from '../../pages-data/match.ts';
 import { UUID } from '../../pages-data/client.ts';
 import type { ToolInputProperty } from '../../tools.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
+import { CLIENT_VIEW, SHOW_CLIENT_TOOL } from './client.ts';
 import type { PageDefinition } from '../registry.ts';
 
 // #1297 Match: the client a read document belongs to, in the chat. The model opens it for one document, or for the
@@ -41,6 +42,7 @@ const SCRIPT = `(function () {
   var canFile = function () { return view && view.filing === 'demo'; };
 
   // Open asks the chat for a client's page. A chat app that cannot, or says no, gets the words to type.
+  // #1406: Open client page first opens it here, in place, through the page's own tool call; the sentence only if not.
   var ask = function (text) {
     var typeIt = function () { r.replace(next, ['To open it, type this in the chat: \\u201c' + text + '\\u201d']); };
     var capabilities = w.host && w.host.capabilities;
@@ -68,6 +70,10 @@ const SCRIPT = `(function () {
     if (!view.website) return null;
     var button = r.el('button', { className: primary ? 'pri' : '', text: label, attrs: { type: 'button' } });
     return r.guard(button, function () { return openLink(view.website); });
+  };
+  var openClientPage = function (client, button) {
+    var inPlace = window.wfInPlace;
+    return (inPlace ? inPlace.open(${JSON.stringify(SHOW_CLIENT_TOOL)}, { client: client.id }, button) : Promise.reject()).catch(function () { return ask(clientWords(client)); });
   };
   var clientWords = function (client) { return 'Show me the WealFlow client page for ' + client.name + ' (client id ' + client.id + ').'; };
 
@@ -120,7 +126,7 @@ const SCRIPT = `(function () {
     var focus = null;
     if (view.filedOn) {
       var openClient = r.el('button', { text: 'Open client page', attrs: { type: 'button' } });
-      r.guard(openClient, function () { return ask(clientWords(view.filedOn)); });
+      r.guard(openClient, function () { return openClientPage(view.filedOn, openClient); });
       body.push(r.el('ul', { className: 'rows', attrs: { 'aria-label': 'Client' } }, [r.el('li', {}, [
         r.el('div', { className: 'grow' }, [r.el('span', { className: 'pill ok', text: 'Filed on ' + view.filedOn.name }), r.el('div', { className: 'm why', text: view.filedOn.note })]),
         openClient,
@@ -233,12 +239,15 @@ const matchTextWithoutPage = (view: MatchView): string => {
   return parts.join(' ');
 };
 
+// #1406: what another page needs to open this one in place, and the page it opens
+export const MATCH_VIEW: PageShell = { section: 'Match', script: SCRIPT, css: CSS, opener: MATCH_OPEN_TOOL, opens: () => [CLIENT_VIEW] };
+
 export const MATCH_PAGE: PageDefinition = {
   uri: MATCH_PAGE_URI,
   name: 'WealFlow Match',
   description: 'The client a read document belongs to, as WealFlow suggests it. Only a strict ID match can be filed from the chat.',
   enabled: isOn,
-  html: () => pageHtml({ section: 'Match', script: SCRIPT, css: CSS, opener: MATCH_OPEN_TOOL }),
+  html: () => pageHtml(MATCH_VIEW),
   opener: {
     name: MATCH_OPEN_TOOL,
     description: 'Open WealFlow Match: suggest the client for one read document (by its id, or its form and year like "NOA 2025"), '

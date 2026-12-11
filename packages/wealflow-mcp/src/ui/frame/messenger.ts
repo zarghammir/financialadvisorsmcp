@@ -89,7 +89,8 @@ export const MESSENGER_JS = String.raw`(function () {
   // The first tool result is the data the page opened with (the model tool's structuredContent).
   // The page key comes in its _meta and in structuredContent (a chat app may pass only one); every page-only
   // tool call sends it back, or the server refuses it. A key that comes late is kept, so Retry works.
-  var pageToken = null;
+  // mine: the page's own key; a page opened in place (#1406) has its own { token, opener, args }.
+  var mine = { token: null, opener: null, args: {} };
   var tokenWaiters = [];
   var keyIn = function (result) {
     var token = result && ((result._meta && result._meta['wealflow/pageToken']) || (result.structuredContent && result.structuredContent.wealflowPageToken));
@@ -99,9 +100,9 @@ export const MESSENGER_JS = String.raw`(function () {
     on('ui/notifications/tool-result', function (result) {
       var token = keyIn(result);
       // First key wins: it sets the page; a later key replaces it only for that same page (the part before "z").
-      if (token && pageToken && token.split('z')[0] !== pageToken.split('z')[0]) token = null;
+      if (token && mine.token && token.split('z')[0] !== mine.token.split('z')[0]) token = null;
       if (token) {
-        pageToken = token;
+        mine.token = token;
         tokenWaiters.splice(0).forEach(function (wake) { wake(token); });
       } else log('warning', 'The chat app sent no usable WealFlow page key');
       resolve(result);
@@ -109,7 +110,7 @@ export const MESSENGER_JS = String.raw`(function () {
   });
 
   var waitForToken = function () {
-    if (pageToken) return Promise.resolve(pageToken);
+    if (mine.token) return Promise.resolve(mine.token);
     return new Promise(function (resolve, reject) {
       var timer = setTimeout(function () { reject(new Error('The page has no key from the chat app yet')); }, TIMEOUT_MS);
       tokenWaiters.push(function (token) { clearTimeout(timer); resolve(token); });
@@ -147,34 +148,34 @@ export const MESSENGER_JS = String.raw`(function () {
       .map(function (item) { return String(item.text); }).join('\n');
   };
 
-  // A key past its 30 minutes (#1325, see the note at the top): renew it through the page's own opener, try once more.
+  // A key past its 30 minutes (#1325, see the note at the top): renew it through its page's own opener, try once more.
   var openerMeta = typeof document.querySelector === 'function' ? document.querySelector('meta[name="wealflow-opener"]') : null;
-  var opener = openerMeta ? openerMeta.getAttribute('content') : null;
-  var openerArgs = {};
-  on('ui/notifications/tool-input', function (params) { if (params && params.arguments && typeof params.arguments === 'object') openerArgs = params.arguments; });
-  var renewFrom = function (result) {
+  mine.opener = openerMeta ? openerMeta.getAttribute('content') : null;
+  on('ui/notifications/tool-input', function (params) { if (params && params.arguments && typeof params.arguments === 'object') mine.args = params.arguments; });
+  var renewFrom = function (key, result) {
     var token = keyIn(result);
-    if (token && (!pageToken || token.split('z')[0] === pageToken.split('z')[0])) pageToken = token;
-    return Boolean(token && pageToken === token);
+    if (token && (!key.token || token.split('z')[0] === key.token.split('z')[0])) key.token = token;
+    return Boolean(token && key.token === token);
   };
   var expired = function (result) {
     return Boolean(result && result.isError && ((result._meta && result._meta['wealflow/pageKey'] === 'expired') || (result.structuredContent && result.structuredContent.pageKeyExpired === true)));
   };
-  var callTool = function (name, args) {
+  var callTool = function (name, args, key) {
+    var held = key || mine;
     var send = function () {
-      return waitForToken().then(function (token) { return request('tools/call', { name: name, arguments: Object.assign({}, args || {}, { pageToken: token }) }); });
+      return (key ? Promise.resolve(key.token) : waitForToken()).then(function (token) { return request('tools/call', { name: name, arguments: Object.assign({}, args || {}, { pageToken: token }) }); });
     };
     return send().then(function (result) {
-      if (!expired(result) || !opener) return result;
-      return request('tools/call', { name: opener, arguments: Object.assign({}, openerArgs) }).then(renewFrom, function () { return false; })
+      if (!expired(result) || !held.opener) return result;
+      return request('tools/call', { name: held.opener, arguments: Object.assign({}, held.args) }).then(function (answer) { return renewFrom(held, answer); }, function () { return false; })
         .then(function (renewed) { return renewed ? send() : result; });
     }).then(function (result) {
-      renewFrom(result);
+      renewFrom(held, result);
       if (expired(result)) throw Object.assign(new Error(${JSON.stringify(PAGE_EXPIRED_WORDS)}), { expired: true });
       if (result && result.isError) throw new Error(textOf(result) || 'The tool failed');
       return result;
     });
   };
 
-  window.wealflow = Object.freeze({ connect: connect, callTool: callTool, request: request, notify: notify, on: on, log: log, textOf: textOf, host: host, firstResult: firstResult });
+  window.wealflow = Object.freeze({ connect: connect, callTool: callTool, request: request, notify: notify, on: on, log: log, textOf: textOf, keyIn: keyIn, host: host, firstResult: firstResult });
 })();`;

@@ -211,7 +211,7 @@ test('the manifest and the install page: the shown name, one sentence, no server
   // #1389: the shown name changed; the id stays, so an installed copy updates in place
   assert.equal(manifest.display_name, 'Financial Advisor MCP (demo)');
   assert.equal(manifest.name, 'wealflow-demo');
-  assert.equal(manifest.version, '0.1.3');
+  assert.equal(manifest.version, '0.1.4');
   assert.match(page, /Claude shows "Financial Advisor MCP \(demo\)"/);
   assert.equal((manifest.description as string).split(/[.!?](\s|$)/).filter((part) => part.trim() !== '').length, 1, 'one sentence');
   assert.doesNotMatch(manifestText, /https?:|localhost|127\.0\.0\.1/, 'no server address');
@@ -221,7 +221,7 @@ test('the manifest and the install page: the shown name, one sentence, no server
   assert.equal(manifest.license, 'MIT', 'the manifest says MIT');
   assert.equal(rootPackage.license, 'MIT', 'the bundle package.json says MIT');
   assert.equal(rootPackage.private, true);
-  assert.equal(rootPackage.version, '0.1.3', 'the bundle package.json carries the bundle version');
+  assert.equal(rootPackage.version, '0.1.4', 'the bundle package.json carries the bundle version');
   const licence = zip.get('LICENSE')?.toString('utf8') ?? '';
   assert.match(licence, /^MIT License\n/, 'the bundle carries the MIT licence text');
   assert.match(licence, /Permission is hereby granted, free of charge/);

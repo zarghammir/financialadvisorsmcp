@@ -13,7 +13,7 @@ import {
   type CheckScope,
 } from '../../pages-data/check.ts';
 import { clientName, clientSourceFor, findOneClient, pickMessage, UUID } from '../../pages-data/client.ts';
-import { pageHtml } from '../frame/shell.ts';
+import { pageHtml, type PageShell } from '../frame/shell.ts';
 import type { PageDefinition } from '../registry.ts';
 
 // #1296 Check values: the lines WealFlow was unsure about, in the chat. Only the open lines Check answers shows; each
@@ -338,12 +338,15 @@ const openFor = async (config: WealFlowConfig, asked: unknown): Promise<Opened> 
   return { scope: { kind: found.kind, id }, client: clientName(found.kind, found.record) };
 };
 
+// #1406: what another page needs to open this one in place
+export const CHECK_VIEW: PageShell = { section: 'Check values', script: SCRIPT, css: CSS, opener: CHECK_OPEN_TOOL };
+
 export const CHECK_PAGE: PageDefinition = {
   uri: CHECK_PAGE_URI,
   name: 'WealFlow Check values',
   description: 'The lines WealFlow was unsure about, to approve, fix or reject in the chat.',
   enabled: isOn,
-  html: () => pageHtml({ section: 'Check values', script: SCRIPT, css: CSS, opener: CHECK_OPEN_TOOL }),
+  html: () => pageHtml(CHECK_VIEW),
   opener: {
     name: CHECK_OPEN_TOOL,
     description: 'Open Check answers in the chat (the Check values page): the lines to check, which WealFlow was unsure about, as code, name '
